@@ -273,6 +273,9 @@ def place():
         fp.SetPosition(V(*p["pos"]))
         fp.SetOrientationDegrees(p["rot"])
         fp.Flip(fp.GetPosition(), True)             # 裏面へ（左右反転）
+        for pad in list(fp.Pads()):                 # 端子台の位置決めピン穴（KF128 には無い）
+            if pad.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH and p["ref"] == "J1":
+                fp.Remove(pad)
         for pad in fp.Pads():
             num = pad.GetNumber()
             if num in p["pins"] and p["pins"][num]:
@@ -351,6 +354,16 @@ def place():
                              (cp[0], ya + 0.3), (cp[0], cp[1])])
     # Q1 の GND は ESP の 1 番ピン（GND）へ直結（ベタだけだと孤立しやすい）
     seg("GND", pcbnew.B_Cu, [(13.95, 7.1), (14.34, 7.49), (15.75, 7.49)], 0.3)
+    # 端子の極性表示（裏のシルク）
+    for txt, x, y in (("+", 5.0, 7.9 - 0.2), ("-", 2.46, 7.7), ("SPK+", 8.95, 5.9), ("-", 11.0, 5.9)):
+        t = pcbnew.PCB_TEXT(board)
+        t.SetText(txt)
+        t.SetPosition(V(x, y))
+        t.SetLayer(pcbnew.B_SilkS)
+        t.SetMirrored(True)
+        t.SetTextSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8)))
+        t.SetTextThickness(mm(0.15))
+        board.Add(t)
     # 裏返した QFN の放熱パッドから表の GND ベタへビア（U3: 3×3、U4: 1）
     for ref, num, n, pitch in (("U3", "41", 3, 1.2), ("U4", "17", 1, 0)):
         fp = board.FindFootprintByReference(ref)

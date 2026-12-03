@@ -55,6 +55,10 @@ ANT_MARGIN_TOP = 1.5   # PCB上端～アンテナ上端
 PCB_BELOW_ANT = 35.0   # アンテナ下端～基板下端（LED・PN7161・ESP32-WROOM-32D・電源・アンプの帯）
 SLOPE_BELOW_PCB = 4.0  # 基板下端から斜面の終わり（折れ目）まで
 FERRITE_T = 0.3
+TERM_POCKET = (0.9, 13.0, 1.2, 6.0)   # 基板正面図での THT 足の範囲（X0, X1, Y0, Y1）
+TERM_POCKET_D = 1.1    # 正面内壁を削る深さ（壁 2.0 → 0.9mm、足の出しろ 1.2+1.1 = 2.3mm）
+TERM_BACK_PARTS = ((0.4, 7.1, 0.0, 7.3), (7.1, 13.4, 1.5, 5.3))   # J1, J9 の外形（基板正面図）
+TERM_BACK_H = 10.5     # 端子台（KF128-2.54、高さ約 10mm）・ピンヘッダ（8.5mm）の裏側の高さ
 ANT_BACK_MAX = 3.5     # 基板の裏、アンテナより下の帯に置く部品の最大高さ（ESP32-WROOM-32D 3.1mm）
 
 # ESP32-WROOM-32D-N16（18×25.5×3.1、基板の裏、下の帯の中央。アンテナ側を基板の下端＝金属から一番遠い側へ）
@@ -112,7 +116,7 @@ LOGO_STICKER = (40.0, 12.0)   # 下の垂直面
 
 # --- 基板固定（金属なし：上下のスナップ爪 4個 + 左右の受けリブ） ---
 TAB_X, TAB_W = 21.5, 5.0      # 上の爪（フック金具の外側）
-TAB_X_BOT = 17.0              # 下の爪
+TAB_X_BOT = 10.0              # 下の爪（端子台 J1・ヘッダ J9 を避けて内側へ）
 
 # =====================================================================
 # 2. 派生寸法
@@ -414,6 +418,13 @@ def make_body():
     # 窓凹み: 内面から 0.5mm（深さ WALL_FRONT-0.5 まで）
     body = body.cut(face_wp(s_led, WALL_FRONT + 1.0).rect(LED_WIN_L, LED_WIN_W).extrude(1.5))
 
+    # ---- 端子台（J1）・スピーカーヘッダ（J9）の足の逃げ：正面内側を局所的に削る
+    #      基板の正面図座標（左下原点、X 右）→ ケース x = PCB_W/2 - X（正面から見て右が -x）
+    x0, x1, y0, y1 = TERM_POCKET
+    s0, s1 = S_PCB_END - y1, S_PCB_END - y0
+    body = body.cut(face_wp((s0 + s1) / 2, K_PCB_F + 0.01, PCB_W / 2 - (x0 + x1) / 2)
+                    .rect(x1 - x0, s1 - s0).extrude(K_PCB_F + 0.01 - (WALL_FRONT - TERM_POCKET_D)))
+
     _chk('before ステッカー凹み', body)
     # ---- ステッカー凹み（NFCマーク：アンテナ正面 / ロゴ：下部）
     s_nfc = (S_ANT_TOP + S_ANT_BOT) / 2
@@ -442,8 +453,18 @@ def make_pcb_ref():
 def make_antback_ref():
     """基板の裏、アンテナより下の帯の部品域（ESP32・PN7161・コネクタ）"""
     s_mid = (S_ANT_BOT + 1 + S_PCB_END - 1.5) / 2
-    return (face_wp(s_mid, K_PCB_B + ANT_BACK_MAX).rect(PCB_W - 2, S_PCB_END - S_ANT_BOT - 2.5)
+    band = (face_wp(s_mid, K_PCB_B + ANT_BACK_MAX).rect(PCB_W - 2, S_PCB_END - S_ANT_BOT - 2.5)
             .extrude(ANT_BACK_MAX))
+    # 端子台・ヘッダ（裏に高さ TERM_BACK_H）と、表に出る足（2.0mm）
+    x0, x1, y0, y1 = TERM_POCKET
+    tb = None
+    for (bx0, bx1, by0, by1) in TERM_BACK_PARTS:
+        t = (face_wp(S_PCB_END - (by0 + by1) / 2, K_PCB_B + TERM_BACK_H, PCB_W / 2 - (bx0 + bx1) / 2)
+             .rect(bx1 - bx0, by1 - by0).extrude(TERM_BACK_H))
+        tb = t if tb is None else tb.union(t)
+    leads = (face_wp(S_PCB_END - (y0 + y1) / 2, K_PCB_F, PCB_W / 2 - (x0 + x1) / 2)
+             .rect(x1 - x0 - 0.6, y1 - y0 - 0.6).extrude(2.0))
+    return band.union(tb).union(leads)
 
 
 def make_ferrite_ref():

@@ -1,6 +1,5 @@
 Comment,Designator,Footprint,LCSC Part #,Qty,Note
-BAT_IN,J1,TestPoint_Pad_2.0x2.0mm,,1,
-GND,J2,TestPoint_Pad_2.0x2.0mm,,1,
+KF128-2.54-2P,J1,"TerminalBlock_Phoenix_MPT-0,5-2-2.54_1x02_P2.54mm_Horizontal",C474920,1,ネジ止め端子台（電池 + / −）
 AO3401A,Q1,SOT-23,C15127,1,逆接続保護 P-MOSFET
 22uF,"C1,C3,C4",C_0805_2012Metric,C45783,3,
 TPS63802DLAR,U2,TI_VSON-HR-10_DLA0010A,C2845237,1,昇降圧 3.3V（2A）
@@ -20,8 +19,7 @@ EN,J7,TestPoint_Pad_1.5x1.5mm,,1,
 IO0,J8,TestPoint_Pad_1.5x1.5mm,,1,
 1M,"R5,R6",R_0402_1005Metric,C26083,2,
 MAX98357AETE+T,U4,TQFN-16-1EP_3x3mm_P0.5mm_EP1.23x1.23mm,C910544,1,
-SPK+,J9,TestPoint_Pad_2.0x2.0mm,,1,
-SPK-,J10,TestPoint_Pad_2.0x2.0mm,,1,
+PZ254V-11-02P,J9,PinHeader_1x02_P2.54mm_Vertical,C492401,1,2.54mm 1x2 オスヘッダ
 RED,D1,LED_1206_3216Metric_ReverseMount_Hole1.8x2.4mm,C284939,1,LTST-C21KRKT
 GREEN,D2,LED_1206_3216Metric_ReverseMount_Hole1.8x2.4mm,C284938,1,LTST-C21KGKT
 330,"R7,R8",R_0402_1005Metric,,2,
