@@ -24,7 +24,7 @@ OUT = os.path.join(HERE, "out")
 
 G = 0.05                      # 格子 [mm]
 CLR = 0.15                    # 間隔
-MARGIN = 0.01                 # 格子の誤差分の余裕
+MARGIN = 0.035                 # 格子の誤差分の余裕
 EDGE = 0.3                    # 基板の縁からの距離
 W_SIG, W_PWR = 0.2, 0.4
 VIA_D, VIA_DRILL = 0.6, 0.3
@@ -273,6 +273,19 @@ class Router:
         # ネットの幅
         for net in self.pads:
             self.nets[net] = W_PWR if net in D.POWER_NETS else W_SIG
+        self.base_cover = {w: c.copy() for w, c in self.cover.items()}
+        self.base_vcover = self.vcover.copy()
+
+    def ideal(self, net):
+        """他のネットの新しい線がない状態での、そのネットの経路（ぶつかっているネットを探す用）"""
+        saved = (self.cover, self.vcover, self.new_tracks, self.new_vias, self.failed)
+        self.cover = {w: c.copy() for w, c in self.base_cover.items()}
+        self.vcover = self.base_vcover.copy()
+        self.new_tracks, self.new_vias, self.failed = [], [], []
+        f = self.route_net(net)
+        res = (list(self.new_tracks), list(self.new_vias), f)
+        self.cover, self.vcover, self.new_tracks, self.new_vias, self.failed = saved
+        return res
 
     # ---------- 経路探索 ----------
     def free_map(self, net, w):
@@ -515,6 +528,37 @@ class Router:
             b.Add(v)
 
 
+def seg_dist(a, b, c, d):
+    def pd(p, a, b):
+        ax, ay = a; bx, by = b; px, py = p
+        dx, dy = bx - ax, by - ay
+        L2 = dx * dx + dy * dy
+        t = 0 if L2 == 0 else max(0, min(1, ((px - ax) * dx + (py - ay) * dy) / L2))
+        return math.hypot(px - ax - t * dx, py - ay - t * dy)
+    return min(pd(a, c, d), pd(b, c, d), pd(c, a, b), pd(d, a, b))
+
+
+def blockers(r, net):
+    tr, vs, f = r.ideal(net)
+    out = set()
+    items = [(li, a, b, w) for (_, li, a, b, w) in tr] + [(li, p, p, VIA_D) for (_, p) in vs for li in (0, 1)]
+    for (n, li, a, b, w) in r.new_tracks:
+        if n == net:
+            continue
+        for (lj, c, d, w2) in items:
+            if lj == li and seg_dist(a, b, c, d) < w / 2 + w2 / 2 + CLR + 0.05:
+                out.add(n)
+                break
+    for (n, p) in r.new_vias:
+        if n == net or n in out:
+            continue
+        for (lj, c, d, w2) in items:
+            if seg_dist(p, p, c, d) < VIA_D / 2 + w2 / 2 + CLR + 0.05:
+                out.add(n)
+                break
+    return out, f
+
+
 def net_len(r, net):
     pts = np.array([[tomm(p.GetPosition().x), tomm(p.GetPosition().y)] for p in r.pads[net]])
     return (pts.max(0) - pts.min(0)).sum()
@@ -537,33 +581,41 @@ def main():
     failed = r.run(order)
     best = (len(failed), list(r.new_tracks), list(r.new_vias), list(failed))
     # つながらなかったネットを先頭にして、邪魔をしたネットを外してやり直す（数回）
-    for it in range(3):
-        if not failed:
+    import random, time as _t
+    random.seed(1)
+    status = {}
+    for n, _ in failed:
+        status[n] = status.get(n, 0) + 1
+    t0 = _t.time()
+    hist = {}
+    for it in range(60):
+        bad = [n for n, c in status.items() if c > 0]
+        total = sum(status.values())
+        print(f"iter {it}: unrouted {total} {bad}", flush=True)
+        if not bad or _t.time() - t0 > 3600:
             break
-        bad = list(dict.fromkeys(n for n, _ in failed))
-        print(f"round {it}: failed {len(failed)}", failed, flush=True)
-        for n in bad:
-            r.rip(n)
-        # 失敗したネットの近くを通っている他のネットも外す
-        victims = set()
-        for n in bad:
-            pts = np.array([[tomm(p.GetPosition().x), tomm(p.GetPosition().y)] for p in r.pads[n]])
-            lo, hi = pts.min(0) - 1.0, pts.max(0) + 1.0
-            for t in r.new_tracks:
-                if t[0] in bad or t[0] == "GND":
-                    continue
-                for q in (t[2], t[3]):
-                    if lo[0] <= q[0] <= hi[0] and lo[1] <= q[1] <= hi[1]:
-                        victims.add(t[0])
-        for n in victims:
+        net = bad[it % len(bad)]
+        blk, f_ideal = blockers(r, net)
+        if f_ideal:
+            print("  ideal also fails:", net, flush=True)
+            status[net] = status[net]  # 形の上で通らない
+            hist[net] = hist.get(net, 0) + 1
+            if hist[net] > 2:
+                continue
+        blk.discard("GND")
+        blk = list(blk)
+        random.shuffle(blk)
+        print("  rip", net, "blockers", blk, flush=True)
+        for n in [net] + blk:
             r.rip(n)
         r.failed = []
-        for n in bad + sorted(victims, key=lambda n: net_len(r, n)):
-            r.route_net(n)
-        failed = r.failed
-        if len(failed) < best[0]:
-            best = (len(failed), list(r.new_tracks), list(r.new_vias), list(failed))
-    if len(failed) > best[0]:
+        for n in [net] + blk:
+            status[n] = r.route_net(n)
+        total = sum(status.values())
+        if total < best[0]:
+            best = (total, list(r.new_tracks), list(r.new_vias), [x for x in status.items() if x[1]])
+    failed = [x for x in status.items() if x[1]]
+    if sum(c for _, c in failed) > best[0]:
         r.new_tracks, r.new_vias, failed = best[1], best[2], best[3]
     print("unrouted connections:", failed, flush=True)
     r.write()
