@@ -44,7 +44,7 @@ DIRS = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)]
 
 
 def mm(v):
-    return pcbnew.FromMM(v)
+    return pcbnew.FromMM(float(v))
 
 
 def tomm(v):
@@ -535,6 +535,7 @@ def main():
     rest = [n for n in nets if n != "GND" and n not in first]
     order = sorted(first, key=lambda n: net_len(r, n)) + sorted(rest, key=lambda n: net_len(r, n)) + ["GND"]
     failed = r.run(order)
+    best = (len(failed), list(r.new_tracks), list(r.new_vias), list(failed))
     # つながらなかったネットを先頭にして、邪魔をしたネットを外してやり直す（数回）
     for it in range(3):
         if not failed:
@@ -560,6 +561,10 @@ def main():
         for n in bad + sorted(victims, key=lambda n: net_len(r, n)):
             r.route_net(n)
         failed = r.failed
+        if len(failed) < best[0]:
+            best = (len(failed), list(r.new_tracks), list(r.new_vias), list(failed))
+    if len(failed) > best[0]:
+        r.new_tracks, r.new_vias, failed = best[1], best[2], best[3]
     print("unrouted connections:", failed, flush=True)
     r.write()
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
