@@ -52,13 +52,13 @@ PCB_FRONT_GAP = 1.2    # アンテナ基板表面～正面内壁（表面の部�
 PCB_TOP_S = 4.0        # 正面上端から PCB上端までの斜面方向距離
 ANT_SIZE = 45.0        # NFCアンテナ（正方形）[45..50]
 ANT_MARGIN_TOP = 1.5   # PCB上端～アンテナ上端
-PCB_BELOW_ANT = 24.0   # アンテナ下端～基板下端（LED・PN7161・ESP32-S3-MINI-1・コネクタの帯）
+PCB_BELOW_ANT = 29.0   # アンテナ下端～基板下端（LED・PN7161・ESP32-WROOM-32D・電源・アンプの帯）
 SLOPE_BELOW_PCB = 4.0  # 基板下端から斜面の終わり（折れ目）まで
 FERRITE_T = 0.3
-ANT_BACK_MAX = 3.5     # 基板の裏、アンテナより下の帯に置く部品の最大高さ（ESP32-S3-MINI-1 2.4mm、JST-PH 横型 3.5mm）
+ANT_BACK_MAX = 3.5     # 基板の裏、アンテナより下の帯に置く部品の最大高さ（ESP32-WROOM-32D 3.1mm）
 
-# ESP32-S3-MINI-1（基板の裏、下の帯の中央。アンテナ側を基板の下端＝金属から一番遠い側へ）
-ESP_W, ESP_L, ESP_ANT_L = 15.4, 20.5, 5.0
+# ESP32-WROOM-32D-N16（18×25.5×3.1、基板の裏、下の帯の中央。アンテナ側を基板の下端＝金属から一番遠い側へ）
+ESP_W, ESP_L, ESP_ANT_L = 18.0, 25.5, 6.5
 
 # --- 電池ボックス（単3×3 横並び・リード線付き、YFFSFDC 47×58×15）。開いた面を壁側に向けて本体に固定 ---
 BAT_L = 58.0           # 縦（Z）
@@ -529,7 +529,7 @@ def export_pcb_dxf(path):
     # ---- アンテナ基板の裏：PN7161 などの帯（アンテナより下）
     rect(1, 1.5, W - 1, Y(S_ANT_BOT + 1), "ANT_BACK_PARTS")
 
-    # ---- ESP32-S3-MINI-1（裏面、下端の中央。アンテナ側を基板の下端へ）
+    # ---- ESP32-WROOM-32D（裏面、下端の中央。アンテナ側を基板の下端へ）
     ex0 = cx - ESP_W / 2
     rect(ex0, 0, ex0 + ESP_W, ESP_L, "ESP32_BACK")
     rect(ex0 - 1, 0, ex0 + ESP_W + 1, ESP_ANT_L, "ESP32_ANT_KEEPOUT")
@@ -537,8 +537,8 @@ def export_pcb_dxf(path):
         f"SINGLE BOARD {W:.1f} x {L:.1f} x {PCB_T} mm on 18 deg slope. Front view (outside), origin = bottom-left.",
         "SINGLE-SIDED ASSEMBLY: all parts on BACK (wall side). FRONT = copper (NFC antenna) + silk only.",
         f"BACK: ferrite {FERRITE_T} mm over antenna (no parts); parts only in ANT_BACK_PARTS (max {ANT_BACK_MAX} mm):",
-        "   PN7161 + matching near antenna, ESP32-S3-MINI-1 at bottom centre (antenna end at bottom edge),",
-        "   buck-boost 3.3 V, I2S amp MAX98357A + speaker pads, battery pads, program pads. No copper under ESP32 antenna (ESP32_ANT_KEEPOUT).",
+        "   PN7161 + matching near antenna, ESP32-WROOM-32D-N16 at bottom centre (antenna end at bottom edge),",
+        "   buck-boost 3.3 V, I2S amp MAX98357A + speaker pads, battery pads, UART program pads (TX/RX/EN/IO0/3V3/GND). No copper under ESP32 antenna (ESP32_ANT_KEEPOUT).",
         f"LEDs: reverse-mount on BACK over {LED_HOLE_D} mm holes (Edge.Cuts circles), light exits through the front.",
         "Snap tabs grip 0.9 mm of top and bottom edges (TAB_KEEPOUT). No metal fixings.",
     ]
