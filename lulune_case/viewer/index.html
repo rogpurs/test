@@ -83,7 +83,7 @@ output{font:500 14px "Space Grotesk",sans-serif;color:var(--bronze);white-space:
       <h2>部品</h2>
       <div class="parts" id="parts"></div>
     </section>
-    <p class="note">寸法はすべて mm。基板・スイッチは参考形状。電池ボックスは YFFSFDC 単3×3（47×58×15）。設置スペースは仮の値です。</p>
+    <p class="note">寸法はすべて mm。基板は参考形状。電池ボックスは YFFSFDC 単3×3（47×58×15）。設置スペースは仮の値です。</p>
   </aside>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -100,11 +100,9 @@ const PARTS=[
  {k:'esp',n:'基板裏の部品（ESP32など）',c:'#2f6f8f',r:.5,move:'pcb'},
  {k:'ferrite',n:'フェライト',c:'#6b6b6b',r:.9,move:'pcb'},
  {k:'battery',n:'電池ボックス',c:'#b89a6f',r:.7,move:'bat'},
- {k:'switch',n:'検知スイッチ',c:'#3355cc',r:.5,move:'sw'},
- {k:'pin',n:'押し棒',c:'#d23c3c',r:.5,move:'pin'},
  {k:'metal',n:'郵便受け面',c:'#b9bdc1',r:.35,op:.45},
 ];
-const EXP={body:120,pcb:95,bat:40,sw:28,pin:20};
+const EXP={body:120,pcb:95,bat:40};
 const msg=document.getElementById('msg'),cv=document.getElementById('cv'),stage=document.getElementById('stage');
 let M=null;
 if(!window.THREE){msg.textContent='3D表示のライブラリを読み込めませんでした。ページを再読み込みしてください。'}
@@ -182,8 +180,7 @@ async function start(){
   const PRE=[
     {n:'外観',s:{exp:0,cut:33,tilt:0,lift:0,op:0},v:'斜め',c:'取り付けた状態。ブロンズの部分がステッカー、細い線がLEDスリット。'},
     {n:'中央の断面',s:{exp:0,cut:0,tilt:0,lift:0,op:0},v:'横',c:'上半分だけ18°傾いた形。基板は1枚で斜面と平行。上がNFCアンテナ（上端が金属から12.0mm）、下の帯の裏にESP32など。電池ボックスはその奥。'},
-    {n:'押し棒の断面',s:{exp:0,cut:18,tilt:0,lift:0,op:0},v:'横',c:'赤い押し棒が台座の穴を抜けて金属面に当たり、青いスイッチを押している。本体を外しても、台座ごとはがしても離れて検知する。'},
-    {n:'分解',s:{exp:1,cut:33,tilt:0,lift:0,op:0},v:'右斜め',c:'金属面 ← 台座 ← 押し棒・スイッチ・電池ボックス ← 基板 ← 本体。'},
+    {n:'分解',s:{exp:1,cut:33,tilt:0,lift:0,op:0},v:'右斜め',c:'金属面 ← 台座 ← 電池ボックス ← 基板 ← 本体。止めるのは底のいたずら防止ねじ1本だけ。'},
     {n:'中を透かす',s:{exp:0,cut:33,tilt:0,lift:0,op:.7},v:'斜め',c:'本体を透かして部品の位置を見る。'},
     {n:'裏側',s:{exp:.55,cut:33,tilt:0,lift:0,op:0},v:'裏',hide:['metal','base'],c:'本体の裏（台座を隠して表示）。裏は全面開口で、台座がふたを兼ねる。電池ボックスは左右のツメで本体に固定（落ちない）。電池だけ抜いて交換できる。'},
   ];

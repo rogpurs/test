@@ -76,8 +76,6 @@ def main():
     body = L.make_body()
     pcb = L.make_pcb_ref().union(L.make_antback_ref())
     bat = L.make_bat_ref()
-    sw = L.make_sw_ref()
-    pin = L.pin_in_assembly(L.make_pin(0.0))
     metal = L.box(-45, 45, -L.VHB_T - 1.0, -L.VHB_T, -15, L.BODY_H + 15)
 
     # 1) 外観（組み立て状態）
@@ -113,21 +111,19 @@ def main():
     draw(ax, base, C_BASE)
     off = (0, 75, 0)
     draw(ax, bat.translate((0, 35, 0)), C_BRONZE)
-    draw(ax, sw.translate((0, 25, 0)), C_SW)
-    draw(ax, pin.translate((0, 18, 0)), C_PIN)
     draw(ax, pcb.translate(off), C_PCB)
     draw(ax, body.translate((0, 120, 0)), C_BODY, 0.9)
     setup(ax, ((-50, 50), (-5, 180), (-5, 140)), 18, 22,
-          "分解図：金属面 ← 台座 ← 電池ボックス / スイッチ / 押し棒 ← PCB ← 本体")
+          "分解図：金属面 ← 台座 ← 電池ボックス ← 基板 ← 本体")
     flush()
     fig.tight_layout()
     fig.savefig(os.path.join(DOCS, "02_exploded.png"))
     plt.close(fig)
 
-    # 3) 中央断面 / 押し棒位置の断面（側面図 X 方向から）
+    # 3) 中央断面 / 電池のツメの位置の断面（側面図 X 方向から）
     fig = plt.figure(figsize=(13, 8), dpi=130)
     for i, (xc, ttl) in enumerate(((0.0, "中央断面（X=0）"),
-                                   (L.TAMPER_X, f"盗難検知 押し棒の断面（X={L.TAMPER_X:.0f}）"))):
+                                   (L.BAT_W / 2 + L.BAT_CLR + 0.6, "電池ボックスを押さえるツメの断面"))):
         cut = L.box(xc, 100, -50, 200, -20, 200)
         ax = fig.add_subplot(1, 2, i + 1, projection="3d")
         draw(ax, metal.cut(cut), "#b8bcc0", 0.6, light=(1, 0.2, 0.3))
@@ -135,9 +131,6 @@ def main():
         draw(ax, body.cut(cut), "#7d8a83", light=(1, 0.2, 0.3))
         draw(ax, pcb.cut(cut), C_PCB, light=(1, 0.2, 0.3))
         draw(ax, bat.cut(cut), C_BRONZE, light=(1, 0.2, 0.3))
-        if i == 1:
-            draw(ax, sw.cut(L.box(xc + 3, 100, -50, 200, -20, 200)), C_SW, light=(1, 0.2, 0.3))
-            draw(ax, pin.cut(cut), "#cc3333", light=(1, 0.2, 0.3))
         setup(ax, ((-40, 40), (-5, 65), (-5, 140)), 0, 0, ttl)
     flush()
     fig.tight_layout()
@@ -148,11 +141,10 @@ def main():
     fig = plt.figure(figsize=(12, 7), dpi=130)
     ax = fig.add_subplot(1, 2, 1, projection="3d")
     draw(ax, base, C_BASE)
-    setup(ax, ((-35, 35), (-5, 20), (0, 135)), 20, 55, "台座（表側：フック・ボス・押し棒穴・スポンジ凹み）")
+    setup(ax, ((-35, 35), (-5, 20), (0, 135)), 20, 55, "台座（表側：上フック・ねじ用ボス）")
     ax = fig.add_subplot(1, 2, 2, projection="3d")
     draw(ax, body, "#55605a")
-    draw(ax, sw, C_SW)
-    setup(ax, ((-35, 35), (-5, 65), (0, 140)), 15, -150, "本体の裏（電池ポケット・パッキン溝・スイッチ受け）")
+    setup(ax, ((-35, 35), (-5, 65), (0, 140)), 15, -150, "本体の裏（電池ポケットとツメ・基板の爪・ねじ座）")
     flush()
     fig.tight_layout()
     fig.savefig(os.path.join(DOCS, "04_base_and_body_back.png"))

@@ -33,8 +33,6 @@ parts = {
     "pcb": L.make_pcb_ref(),
     "battery": L.make_bat_ref(),
     "esp": L.make_antback_ref(),
-    "switch": L.make_sw_ref(),
-    "pin": L.pin_in_assembly(L.make_pin(0.0)),
     "sticker": L.face_wp(s_nfc, L.STICKER_DEPTH).placeSketch(
         cq.Sketch().rect(L.NFC_STICKER, L.NFC_STICKER).vertices().fillet(5)).extrude(0.35).union(
         L.logo_wp(L.STICKER_DEPTH).placeSketch(
@@ -47,7 +45,7 @@ for k, w in parts.items():
     write_stl(w, os.path.join(HERE, k + ".stl"))
 import json
 json.dump({"pivotY": L.BASE_T, "pivotZ": L.BASE_TOP, "lift": L.HOOK_LIP_H + 1.5,
-           "vhb": L.VHB_T, "H": L.BODY_H, "W": L.BODY_W, "tamperX": L.TAMPER_X},
+           "vhb": L.VHB_T, "H": L.BODY_H, "W": L.BODY_W},
           open(os.path.join(HERE, "meta.json"), "w"))
 
 # 公開用：メッシュと meta を meshes.js にまとめる（ホスティングは STL を配信できないため）

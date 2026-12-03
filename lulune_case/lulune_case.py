@@ -1,7 +1,7 @@
 """
 Lulune 屋外NFCリーダー ケース（パラメトリック / CadQuery）
 
-方式: 案A「上フック掛け + 下からいたずら防止ねじ1本（スイング式）」
+方式: 上フック掛け + 下からいたずら防止ねじ1本（スイング式）。盗難検知スイッチなし
 形状: 案C「上半分（アンテナ部）だけ18°傾斜 + 下半分は垂直」、単3×3
 
 座標系（全パーツ共通・組み立て状態）
@@ -97,22 +97,9 @@ PAD_H = 5.0            # 本体床のねじ座（ボス下面と 1.0mm すき間
 HEAD_D = 6.6           # ねじ頭ざぐり（ISO7380 M3 頭 φ5.7）
 HEAD_RECESS = 2.2
 
-# --- 盗難検知（押し棒 + 長ストロークのマイクロスイッチ Omron D2F 相当） ---
-TAMPER_X = 18.0
-TAMPER_Z = BASE_Z0 + 5.0
-PIN_D = 3.0
-PIN_HOLE = 4.2         # 台座の貫通穴（VHBテープにも同位置に穴）
-TUBE_ID, TUBE_OD = 3.5, 6.0
-PIN_HEAD_D, PIN_HEAD_T = 5.5, 1.5
-PIN_RETRACT = 2.0      # 外したときに押し棒が戻れる量
-SW_L, SW_ZT, SW_YT = 12.8, 5.8, 6.5   # D2F: 幅×奥行×高さ（プランジャ面が壁側）
-SW_FACE_GAP = 7.1      # 台座表面～スイッチ本体のプランジャ面
-SW_PRESSED = 0.4       # 押された状態でのプランジャ残り突出（OT中央に来るよう調整）
-PIN_VARIANTS = (-0.4, 0.0, 0.4)  # 公差吸収用に長さ違いを3本出力
-
 # --- スピーカー（底面下向き） ---
 SPK_X, SPK_Y, SPK_T = 25.0, 15.0, 4.0   # 1525 薄型 8Ω
-SPK_XC = -6.0          # スピーカー中心 X（ボス・検知スイッチを避ける）
+SPK_XC = 0.0           # スピーカー中心 X
 
 # --- LED スリット・ステッカー ---
 LED_X = 12.0
@@ -141,8 +128,7 @@ K_PCB_F = WALL_FRONT + PCB_FRONT_GAP       # PCB表面の深さ（正面外面�
 K_PCB_B = K_PCB_F + PCB_T                  # PCB裏面の深さ
 
 
-SW_Y0 = BASE_T + SW_FACE_GAP
-SHELF_Z0 = TAMPER_Z + SW_ZT / 2 + 0.6
+SHELF_Z0 = BASE_Z0 + BOSS_H + 0.5     # 電池の棚（下ボスのすぐ上）
 BAT_Z0 = SHELF_Z0 + 2.0
 BAT_Z1 = BAT_Z0 + BAT_L
 BAT_Y0 = BASE_T + BAT_GAP
@@ -186,13 +172,9 @@ INNER_HW = BODY_W / 2 - WALL
 HOOK_LIP_TOP = BASE_TOP - LEDGE_W - HOOK_GAP
 HOOK_Z = HOOK_LIP_TOP - HOOK_LIP_H        # 腕の上面 = 本体垂れ壁が乗る面
 
-PIN_FRONT_Y = SW_Y0 - SW_PRESSED
-PIN_LEN = PIN_FRONT_Y + VHB_T            # 金属面（Y=-VHB_T）からヘッド前面まで
-TUBE_Y1 = PIN_FRONT_Y - PIN_HEAD_T - PIN_RETRACT
-
 BOSS_Y = BASE_T + BOSS_D / 2
 LOGO_Z = Z_SE * 0.55
-BAT_ARM_Z = (BAT_Z0 + 9.0, BAT_Z1 - 9.0)   # スナップ腕の高さ（左右2本ずつ）
+BAT_ARM_Z = (BAT_Z0 + 10.0, BAT_Z1 - 14.0)   # スナップ腕の高さ（左右2本ずつ）
 
 
 # =====================================================================
@@ -305,9 +287,6 @@ def make_base():
                     .circle(INSERT_D / 2 + 0.5).workplane(offset=0.5)
                     .circle(INSERT_D / 2).loft())
 
-    # 盗難検知 押し棒の貫通穴
-    base = base.cut(cyl_y(TAMPER_X, TAMPER_Z, PIN_HOLE / 2, -1, BASE_T + 1))
-
     return base
 
 
@@ -363,16 +342,10 @@ def make_body():
             .rect(PCB_W + 4, PCB_L + 4).extrude(PCB_T + ANT_BACK_MAX + 0.5))
     for sgn in (-1, 1):
         g = box(gx, INNER_HW + 0.01, BASE_T, FRONT_STOP_Y + 2, SHELF_Z0, BAT_Z1).cut(keep)
-        shelf_a = box(10.5, INNER_HW + 0.01, BASE_T, BASE_T + 5.5, SHELF_Z0, BAT_Z0)
-        shelf_b = box(10.5, INNER_HW + 0.01, SW_Y0 + SW_YT + 1.5, FRONT_STOP_Y + 2,
-                      SHELF_Z0, BAT_Z0)
+        shelf = box(10.5, INNER_HW + 0.01, BASE_T, FRONT_STOP_Y + 2, SHELF_Z0, BAT_Z0)
         if sgn < 0:
-            g, shelf_a, shelf_b = (s.mirror("YZ") for s in (g, shelf_a, shelf_b))
-            shelf_a = box(-INNER_HW - 0.01, -10.5, BASE_T, FRONT_STOP_Y + 2, SHELF_Z0, BAT_Z0)
-            shelf_b = None
-        body = body.union(g).union(shelf_a)
-        if shelf_b is not None:
-            body = body.union(shelf_b)
+            g, shelf = g.mirror("YZ"), shelf.mirror("YZ")
+        body = body.union(g).union(shelf)
     for zc in (BAT_Z0 + 7.5, BAT_Z1 - 10.5):
         bar = box(-gx - 0.01, gx + 0.01, FRONT_STOP_Y, FRONT_STOP_Y + 2, zc - 1.5, zc + 1.5)
         body = body.union(bar.cut(keep))
@@ -401,22 +374,6 @@ def make_body():
     body = body.cut(cyl_z(0, BOSS_Y, SCREW_CLR / 2, -1, PAD_H + 1))
     body = body.cut(cyl_z(0, BOSS_Y, HEAD_D / 2, -1, HEAD_RECESS))
 
-    _chk('before 盗難検知：', body)
-    # ---- 盗難検知：押し棒ガイド筒 + スイッチ受け
-    tube = cyl_y(TAMPER_X, TAMPER_Z, TUBE_OD / 2, BASE_T + 0.6, TUBE_Y1)
-    tube_rib = box(TAMPER_X - 1, TAMPER_X + 1, BASE_T + 0.6, TUBE_Y1, WALL - 0.01, TAMPER_Z)
-    body = body.union(tube).union(tube_rib)
-    body = body.cut(cyl_y(TAMPER_X, TAMPER_Z, TUBE_ID / 2, BASE_T, TUBE_Y1 + 1))
-    swx0, swx1 = TAMPER_X - SW_L / 2, TAMPER_X + SW_L / 2
-    swz0, swz1 = TAMPER_Z - SW_ZT / 2, TAMPER_Z + SW_ZT / 2
-    sw_y1 = SW_Y0 + SW_YT
-    for (x0, x1) in ((swx0 - 1.4, swx0 - 0.2), (swx1 + 0.2, swx1 + 1.4)):
-        body = body.union(box(x0, x1, SW_Y0 - 1.2, sw_y1 + 1.2, WALL - 0.01, swz1))
-    for (x0, x1) in ((swx0 - 0.3, swx0 + 2.5), (swx1 - 2.5, swx1 + 0.3)):
-        body = body.union(box(x0, x1, SW_Y0 - 1.2, SW_Y0, WALL - 0.01, swz1))          # 後ろ止め
-        body = body.union(box(x0, x1, sw_y1 + 0.2, sw_y1 + 1.2, WALL - 0.01, swz1))    # 前止め
-    body = body.union(box(swx0 + 2.5, swx1 - 2.5, SW_Y0, sw_y1, WALL - 0.01, swz0 - 0.1))  # 受け台
-
     _chk('before スピーカー', body)
     # ---- スピーカー（底面・下向き）：位置決めL字 + 音孔 + 通気膜の平らな面
     spk_yc = max(BOSS_Y + PAD_R, BASE_T + BOSS_D) + 0.8 + SPK_Y / 2
@@ -438,7 +395,7 @@ def make_body():
     _chk('before 水抜き', body)
     # ---- 水抜き（底面の後ろ側＝台座の真下、前側の角）
     for x in (-INNER_HW + 3, -12, 12, INNER_HW - 3):
-        body = body.cut(cq.Workplane("XY", origin=(x, SB + 1.4, -1))
+        body = body.cut(cq.Workplane("XY", origin=(x, SB + 2.4, -1))
                         .slot2D(5.0, 1.6).extrude(WALL + 2))
     for x in (-INNER_HW + 3, INNER_HW - 3):
         body = body.cut(cyl_z(x, Y_V - WALL - 2.5, 1.2, -1, WALL + 1))
@@ -489,28 +446,7 @@ def make_body():
 
 
 # =====================================================================
-# 6. 押し棒（盗難検知）/ PCB押さえワッシャ
-# =====================================================================
-def make_pin(delta=0.0):
-    L = PIN_LEN + delta
-    shaft = cq.Workplane("XY").circle(PIN_D / 2).extrude(L - PIN_HEAD_T)
-    head = cq.Workplane("XY", origin=(0, 0, L - PIN_HEAD_T)).circle(PIN_HEAD_D / 2).extrude(PIN_HEAD_T)
-    pin = shaft.union(head)
-    try:
-        pin = pin.faces("<Z").edges().chamfer(0.5)
-    except Exception:
-        pass
-    return pin
-
-
-def pin_in_assembly(pin):
-    # ローカルZ(先端=0) → 世界Y（先端 = 金属面）
-    return (pin.rotate((0, 0, 0), (1, 0, 0), -90)
-            .translate((TAMPER_X, -VHB_T, TAMPER_Z)))
-
-
-# =====================================================================
-# 7. 参考形状（干渉確認用：PCB・電池・スイッチ）
+# 7. 参考形状（干渉確認用：基板・電池）
 # =====================================================================
 def make_pcb_ref():
     """アンテナ基板（前）"""
@@ -534,11 +470,6 @@ def make_ferrite_ref():
 
 def make_bat_ref():
     return box(-BAT_W / 2, BAT_W / 2, BAT_Y0, BAT_Y0 + BAT_T, BAT_Z0, BAT_Z1)
-
-
-def make_sw_ref():
-    return box(TAMPER_X - SW_L / 2, TAMPER_X + SW_L / 2, SW_Y0, SW_Y0 + SW_YT,
-               TAMPER_Z - SW_ZT / 2, TAMPER_Z + SW_ZT / 2)
 
 
 # =====================================================================
@@ -614,7 +545,7 @@ def export_pcb_dxf(path):
 # =====================================================================
 # 9. チェック
 # =====================================================================
-def report(base, body, pcb, bat, sw, antback):
+def report(base, body, pcb, bat, antback):
     def iv(a, b):
         try:
             return a.intersect(b).val().Volume()
@@ -626,7 +557,7 @@ def report(base, body, pcb, bat, sw, antback):
                f"（奥行は金属面から下の垂直面まで。上端は {Y_HOOD + VHB_T:.1f}）")
     out.append(f"斜面の終わり（折れ目）Z = {Z_SE:.1f}")
     out.append(f"台座 {2 * BASE_HW:.1f} × {BASE_TOP - BASE_Z0:.1f} × {BASE_T} mm")
-    ratio = (2 * BASE_HW * (BASE_TOP - BASE_Z0) - math.pi * (PIN_HOLE / 2 + 1) ** 2) / (BODY_W * BODY_H)
+    ratio = 2 * BASE_HW * (BASE_TOP - BASE_Z0) / (BODY_W * BODY_H)
     out.append(f"VHB 貼り付け面積 / 本体投影面積 = {ratio * 100:.0f} %")
     _, ya, za = fp(S_ANT_TOP, K_PCB_B)
     _, yb, zb = fp(S_ANT_BOT, K_PCB_B)
@@ -640,12 +571,11 @@ def report(base, body, pcb, bat, sw, antback):
     lip_front = BASE_T + HOOK_SLOT + HOOK_LIP_T
     out.append(f"フック立ち上がり前面 Y={lip_front:.1f} / フェライト裏 Y={ya - FERRITE_T:.1f} → すき間 "
                f"{ya - FERRITE_T - lip_front:.1f} mm")
-    out.append(f"押し棒 長さ {PIN_LEN:.2f} mm（±0.4 の3本）")
     fit = BODY_W <= SPACE_W and BODY_H <= SPACE_H
     out.append(f"設置スペース {SPACE_W}×{SPACE_H} に収まる: {fit}")
     out.append("干渉体積 [mm3]（0 が正常）")
     out.append(f"  本体×台座 {iv(body, base):.2f} / 本体×PCB {iv(body, pcb):.2f} / "
-               f"本体×電池 {iv(body, bat):.2f} / 本体×スイッチ {iv(body, sw):.2f}")
+               f"本体×電池 {iv(body, bat):.2f}")
     out.append(f"  台座×PCB {iv(base, pcb):.2f} / 台座×電池 {iv(base, bat):.2f} / PCB×電池 {iv(pcb, bat):.2f}")
     out.append(f"  基板裏の部品帯×電池 {iv(antback, bat):.2f} / ×本体 {iv(antback, body):.2f} / ×台座 {iv(antback, base):.2f}")
     return "\n".join(out)
@@ -661,10 +591,8 @@ def main(stages=("parts", "check", "views")):
 
     base = make_base()
     body = make_body()
-    pcb, bat, sw = make_pcb_ref(), make_bat_ref(), make_sw_ref()
+    pcb, bat = make_pcb_ref(), make_bat_ref()
     fer, antback = make_ferrite_ref(), make_antback_ref()
-    pins = {d: make_pin(d) for d in PIN_VARIANTS}
-    pin_a = pin_in_assembly(pins[0.0])
 
     def exp(shape, name):
         cq.exporters.export(shape, os.path.join(od, name + ".step"))
@@ -673,8 +601,12 @@ def main(stages=("parts", "check", "views")):
     if "parts" in stages:
         exp(base, "lulune_base")
         exp(body, "lulune_body")
-        for d, p in pins.items():
-            exp(p, f"lulune_tamper_pin_L{PIN_LEN + d:.1f}")
+        # 発注用（JLC3DP などにそのままアップロードする 2 ファイル）
+        orddir = os.path.join(here, "order")
+        os.makedirs(orddir, exist_ok=True)
+        for shape, name in ((base, "lulune_base"), (body, "lulune_body")):
+            cq.exporters.export(shape, os.path.join(orddir, name + ".stl"),
+                                tolerance=0.02, angularTolerance=0.1)
         asm = cq.Assembly(name="lulune_reader")
         asm.add(base, name="base", color=cq.Color(0.12, 0.14, 0.13))
         asm.add(body, name="body", color=cq.Color(0.12, 0.14, 0.13))
@@ -682,13 +614,11 @@ def main(stages=("parts", "check", "views")):
         asm.add(fer, name="ferrite_ref", color=cq.Color(0.35, 0.35, 0.35))
         asm.add(antback, name="board_back_parts_envelope_ref", color=cq.Color(0.15, 0.3, 0.6))
         asm.add(bat, name="battery_ref", color=cq.Color(0.65, 0.54, 0.39))
-        asm.add(sw, name="switch_ref", color=cq.Color(0.2, 0.2, 0.8))
-        asm.add(pin_a, name="tamper_pin", color=cq.Color(0.9, 0.9, 0.9))
         asm.export(os.path.join(od, "lulune_assembly.step"))
         export_pcb_dxf(os.path.join(od, "lulune_pcb_outline.dxf"))
 
     if "check" in stages:
-        txt = report(base, body, pcb, bat, sw, antback)
+        txt = report(base, body, pcb, bat, antback)
         with open(os.path.join(od, "check_report.txt"), "w") as f:
             f.write(txt + "\n")
         print(txt)

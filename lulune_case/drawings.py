@@ -252,10 +252,6 @@ def sheet_base(pdf):
     fv.dim((L.HOOK_W / 2, 0, L.HOOK_LIP_TOP), (-L.HOOK_W / 2, 0, L.HOOK_LIP_TOP), 6, "h",
            suf="（フック幅）")
     fv.dim((L.BOSS_W / 2, 0, Z0), (-L.BOSS_W / 2, 0, Z0), -5, "h")
-    fv.dim((HW, 0, Z0), (HW, 0, L.TAMPER_Z), 6, "v")
-    fv.dim((0, 0, L.TAMPER_Z), (L.TAMPER_X, 0, L.TAMPER_Z), 10, "h")
-    fv.circle_cl((L.TAMPER_X, 0, L.TAMPER_Z), L.PIN_HOLE / 2)
-    fv.leader((L.TAMPER_X - 1.5, 0, L.TAMPER_Z + 1.5), 20, 38, f"押し棒の貫通穴 φ{f1(L.PIN_HOLE)}", ha="left")
     fv.leader((0, 0, (L.BAT_Z0 + L.BAT_Z1) / 2), -12, -18, "平らな板（電池ボックスは本体側に固定）")
     fv.leader((-8, 0, L.HOOK_Z - 2), 36, -10, "上フック（本体の垂れ壁を受ける）")
     fv.leader((-L.BOSS_W / 2 + 1, 0, Z0 + L.BOSS_H - 1), 44, 6,
@@ -297,7 +293,7 @@ def sheet_base(pdf):
     kv = View(sh, base, "back", tx, 70 - 0.9 * Z0, 0.9)
     kv.set_bounds([(-HW, 0, Z0), (HW, 0, Z1)])
     kv.title("背面図（VHB 面）0.9 : 1", dy=4)
-    kv.leader((L.TAMPER_X, 0, L.TAMPER_Z), 18, 30, "VHB にも φ6 の穴をあける\n（押し棒が金属に当たる）")
+    kv.leader((0, 0, 60), 18, 30, "全面に VHB を貼る（穴なし）")
 
     sh.notes(GENERAL + [
         "M3×5.7 熱圧入インサート（真鍮）を下から入れる。はんだごて 220℃ 前後でゆっくり押し込む。",
@@ -423,8 +419,8 @@ def sheet_body_inside(pdf):
     bv.leader((-10, 0, L.HOOK_Z + 2), -40, 16, "垂れ壁：台座のフックに上から掛ける", ha="right")
     bv.leader((-L.INNER_HW + 1, 0, 90), -18, 0,
               f"座面（台座に当たる）\n幅{f1(L.LEDGE_W)}", ha="right")
-    bv.leader((L.TAMPER_X, 0, L.TAMPER_Z), 26, -14,
-              f"押し棒の筒 内径{f1(L.TUBE_ID)}・外径{f1(L.TUBE_OD)}\n＋スイッチ受け（D2F 相当）", ha="left")
+    bv.leader((0, 0, L.PAD_H), 30, -14,
+              f"ねじ座（底から M3 いたずら防止ねじ）", ha="left")
     bv.leader((L.TAB_X, 0, L.fp(L.PCB_TOP_S - 1, 0)[2]), 22, 8, f"スナップ爪 上 ±{f1(L.TAB_X)}", ha="left")
     bv.leader((L.TAB_X_BOT, 0, L.fp(L.S_PCB_END + 1, 0)[2]), 30, 4, f"スナップ爪 下 ±{f1(L.TAB_X_BOT)}",
               ha="left")
@@ -458,7 +454,7 @@ def sheet_body_inside(pdf):
     sh.notes(GENERAL + [
         "基板は 1 枚。スナップ爪 4 個だけで斜面に固定（ねじ・金属なし）。",
         "電池ボックスは開いた面を壁側に向けて入れ、左右のツメ 4 個で固定。本体を外しても落ちない。電池だけ抜いて交換。",
-        "押し棒の筒とスイッチ受けの詳細は「押し棒・盗難検知」の図（LU-04）を参照。",
+        "固定は底のいたずら防止ねじ 1 本だけ（台座の M3 インサートに入る）。",
     ], x=10, y=40)
     sh.save("12_drawing_body_inside.png", pdf)
 
@@ -475,79 +471,11 @@ def multi(sheet, parts, view, ox, oy, s, xc):
 
 
 # =====================================================================
-# 押し棒・盗難検知
-# =====================================================================
-def sheet_pin(pdf):
-    sh = Sheet("押し棒（盗難検知）と、その取り付け部の断面", "押し棒 lulune_tamper_pin", "長さ違い 3 本（1 本使う）",
-               MAT, "8 : 1 / 5 : 1 / mm", "LU-04")
-    # ---- 押し棒単体
-    pin = L.make_pin(0.0)
-    s = 8.0
-    Lp = L.PIN_LEN
-    pv = View(sh, pin, "axial", 40, 210, s)
-    pv.set_bounds([(0, 0, 0), (0, 0, Lp)])
-    sh.ax.text(40 + s * Lp / 2, 245, "押し棒（L10.8 の例）8 : 1", ha="center", fontsize=9.5, weight="bold")
-    pv.cl((0, 0, 0), (0, 0, Lp))
-    pv.dim((0, 0, 0), (0, 0, Lp), -L.PIN_HEAD_D / 2 * s - 6 + 0, "h", suf="（全長 L）")
-    pv.dim((0, 0, Lp - L.PIN_HEAD_T), (0, 0, Lp), L.PIN_HEAD_D / 2 * s - L.PIN_D / 2 * s + 5, "h")
-    pv.dim((L.PIN_HEAD_D / 2, 0, Lp), (-L.PIN_HEAD_D / 2, 0, Lp), -12, "v", pre="φ")
-    a, b = pv.p(L.PIN_D / 2, 0, 3), pv.p(-L.PIN_D / 2, 0, 3)
-    dim2(sh.ax, a, b, -26, "v", s, pre="φ")
-    pv.leader((-L.PIN_D / 2 + 0.25, 0, 0.25), 6, -22, "先端 C0.5（金属に当たる側）", ha="left")
-    pv.leader((L.PIN_HEAD_D / 2, 0, Lp - 0.7), 10, 12, "頭（スイッチを押す側）", ha="left")
-    # 長さ違いの表
-    tx, ty = 40, 150
-    sh.ax.text(tx, ty, "■ 長さ違い（取り付け後に反応を見て 1 本選ぶ）", fontsize=8.5, va="top")
-    rows = [("ファイル", "全長 L", "使いどき")]
-    for d, use in zip(L.PIN_VARIANTS, ("押しっぱなしになるとき", "標準", "反応しないとき")):
-        rows.append((f"lulune_tamper_pin_L{L.PIN_LEN + d:.1f}", f"{L.PIN_LEN + d:.1f}", use))
-    for i, r in enumerate(rows):
-        y = ty - 7 - i * 6
-        for j, (t, w) in enumerate(zip(r, (0, 62, 82))):
-            sh.ax.text(tx + w, y, t, fontsize=7.5, va="center", weight="bold" if i == 0 else None)
-        sh.ax.plot([tx - 1, tx + 130], [y - 3, y - 3], lw=0.3, color="#888")
-
-    # ---- 取り付け部の断面 B-B（X = 押し棒の中心）
-    base, body = L.make_base(), _body_cache()
-    crop = L.box(L.TAMPER_X - 12, L.TAMPER_X + 12, -3, 21, 0, 21)
-    metal = L.box(-40, 40, -L.VHB_T - 2, -L.VHB_T, -10, 140)
-    vhb = L.box(-L.BASE_HW, L.BASE_HW, -L.VHB_T, 0, L.BASE_Z0, L.BASE_TOP).cut(
-        L.cyl_y(L.TAMPER_X, L.TAMPER_Z, 3.0, -5, 5))
-    parts = [(metal.intersect(crop), "#c9ced3"), (vhb.intersect(crop), "#e8d9a8"),
-             (base.intersect(crop), "#b7c4cc"), (body.intersect(crop), C_SEC),
-             (L.pin_in_assembly(L.make_pin(0.0)), "#f2b8b5"), (L.make_sw_ref().intersect(crop), "#b9c8f0")]
-    s2 = 5.0
-    ox, oy = 385, 72
-    bv = multi(sh, parts, "right", ox, oy, s2, L.TAMPER_X)
-    sh.ax.text(ox - s2 * 9, 205, f"断面 B-B（X={f1(L.TAMPER_X)}、押し棒の中心）5 : 1", ha="center", fontsize=9.5,
-               weight="bold")
-    Z = L.TAMPER_Z
-    bv.dim((0, -L.VHB_T, Z + 6), (0, 0, Z + 6), 14, "h", fs=6.5)
-    bv.dim((0, 0, Z + 6), (0, L.BASE_T, Z + 6), 14, "h", fs=6.5)
-    bv.dim((0, L.BASE_T, Z + 4), (0, L.SW_Y0, Z + 4), 22, "h")
-    bv.dim((0, L.PIN_FRONT_Y, Z - 2), (0, L.SW_Y0, Z - 2), -18, "h", fs=6.5)
-    bv.dim((0, -L.VHB_T, Z), (0, L.PIN_FRONT_Y, Z), -34, "h", suf="（押し棒 L）")
-    bv.leader((0, -L.VHB_T - 1, 19), -2, 24, "金属面（郵便受け）", ha="right")
-    bv.leader((0, -0.55, 17.5), -24, 32, f"VHB {f1(L.VHB_T)}（φ6 の穴）", ha="right")
-    bv.leader((0, 1.5, 19.5), -40, 14, f"台座 {f1(L.BASE_T)}（穴 φ{f1(L.PIN_HOLE)}）", ha="right")
-    bv.leader((0, 4.5, Z + L.TUBE_ID / 2 + 0.6), -70, 46, f"本体の筒 内径{f1(L.TUBE_ID)}", ha="right")
-    bv.leader((0, L.SW_Y0 + 3, Z + 2), -40, 40, "マイクロスイッチ（D2F 相当）\nプランジャは壁側", ha="right")
-    bv.leader((0, 2, Z), 4, -44, f"押し棒 φ{f1(L.PIN_D)}：先端が金属に当たり、\n頭がスイッチを押す", ha="left")
-
-    sh.notes(GENERAL + [
-        f"本体を台座に付けると押し棒が金属に押し戻され、頭がスイッチを押す（残り {f1(L.SW_PRESSED)} mm 押し込み）。",
-        f"本体を外す・台座ごとはがすと押し棒が {f1(L.PIN_RETRACT)} mm 戻り、スイッチが離れて検知する。",
-        "スイッチは受けの上から入れて接着。プランジャ位置は実物で確認し、合わなければ長さ違いで調整。",
-    ], x=10, y=40)
-    sh.save("13_drawing_tamper_pin.png", pdf)
-
-
-# =====================================================================
 # 組み立て断面（アンテナ距離など）
 # =====================================================================
 def sheet_assembly(pdf):
     sh = Sheet("組み立て状態の断面（アンテナと金属の距離・中の配置）", "組み立て（参考）", "—",
-               "本体・台座 PA12 / 他は購入品", "1.6 : 1 / mm", "LU-05")
+               "本体・台座 PA12 / 他は購入品", "1.6 : 1 / mm", "LU-04")
     base, body = L.make_base(), _body_cache()
     metal = L.box(-40, 40, -L.VHB_T - 2, -L.VHB_T, -6, L.BODY_H + 6)
     vhb = L.box(-L.BASE_HW, L.BASE_HW, -L.VHB_T, 0, L.BASE_Z0, L.BASE_TOP)
@@ -586,7 +514,7 @@ def sheet_assembly(pdf):
         ("②", "3M VHB 5952", f"厚さ {f1(L.VHB_T)}"),
         ("③", "台座（LU-01）", f"{f1(2 * L.BASE_HW)}×{f1(L.BASE_TOP - L.BASE_Z0)}×{f1(L.BASE_T)}"),
         ("④", "本体（LU-02, 03）", f"{f1(L.BODY_W)}×{f1(L.BODY_H)}×{f1(L.Y_V + L.VHB_T)}"),
-        ("⑤", "基板（LU-06）", f"{f1(L.PCB_W)}×{f1(L.PCB_L)}×{f1(L.PCB_T)}"),
+        ("⑤", "基板（LU-05）", f"{f1(L.PCB_W)}×{f1(L.PCB_L)}×{f1(L.PCB_T)}"),
         ("⑥", "フェライトシート", f"{f1(L.ANT_SIZE + 2)}×{f1(L.ANT_SIZE + 1)}×{f1(L.FERRITE_T)}"),
         ("⑦", "基板裏の部品", f"高さ {f1(L.ANT_BACK_MAX)} 以下"),
         ("⑧", "電池ボックス YFFSFDC 単3×3", f"{f1(L.BAT_W)}×{f1(L.BAT_L)}×{f1(L.BAT_T)}"),
@@ -609,9 +537,9 @@ def sheet_assembly(pdf):
         "（重なるのはボックス端のばね・樹脂）。",
         f"ESP32 のアンテナは基板の下端（金属から {f1(ye + L.VHB_T)}、NFC アンテナから"
         f" {f1(L.S_PCB_END - L.S_ANT_BOT - L.ESP_ANT_L)} 離れる）。",
-        "本体・台座・基板・電池・スイッチの相互干渉はモデル上すべて 0（out/check_report.txt）。",
+        "本体・台座・基板・電池の相互干渉はモデル上すべて 0（out/check_report.txt）。",
     ], x=10, y=40, title="ポイント")
-    sh.save("14_drawing_assembly_section.png", pdf)
+    sh.save("13_drawing_assembly_section.png", pdf)
 
 
 # =====================================================================
@@ -619,7 +547,7 @@ def sheet_assembly(pdf):
 # =====================================================================
 def sheet_pcb(pdf):
     sh = Sheet("基板（1 枚）の外形と部品配置", "基板 lulune_board", "1", "FR-4 1.6t（2 層）",
-               "2.3 : 1 / mm", "LU-06")
+               "2.3 : 1 / mm", "LU-05")
     ax = sh.ax
     s = 2.3
     W, Lb = L.PCB_W, L.PCB_L
@@ -688,7 +616,7 @@ def sheet_pcb(pdf):
                 ((fx(2), Y(L.S_ANT_BOT + 1) - 1), 112, f"部品の帯（高さ {f1(L.ANT_BACK_MAX)} 以下）"),
                 ((fx(6.5), Y(L.S_ANT_BOT + 3) - 2.5), 100, "PN7161（NFC）＋整合回路\nアンテナのすぐ下"),
                 ((fx(W / 2), 14), 86, "ESP32-S3-MINI-1（Wi-Fi/BLE）\nアンテナ側を基板の下端に"),
-                ((fx(W - 10), 15), 72, "JST-PH コネクタ\n電池・スピーカー・盗難スイッチ"),
+                ((fx(W - 10), 15), 72, "JST-PH コネクタ\n電池・スピーカー"),
                 ((fx(6), 8.5), 60, "電源（レギュレータ）"),
                 ((fx(W / 2 + 6), 2), 48, f"ESP32 アンテナの下は\n銅箔・部品なし（下端から {f1(L.ESP_ANT_L)}）"),
             ]
@@ -701,7 +629,7 @@ def sheet_pcb(pdf):
         "ESP32 のアンテナは基板の下端（NFC アンテナと金属の両方から一番遠い場所）。部品の位置は目安で、配線しやすいように動かしてよい。",
         "KiCad 用の外形は out/lulune_pcb_outline.dxf（表面から見た向き、原点＝左下）。",
     ], x=10, y=40, title="仕様")
-    sh.save("15_drawing_pcbs.png", pdf)
+    sh.save("14_drawing_pcbs.png", pdf)
 
 def main():
     plt.rcParams["font.family"] = ["IPAGothic", "DejaVu Sans"]
@@ -717,7 +645,7 @@ def main():
 
 
 SHEETS = [("base", sheet_base), ("body1", sheet_body_outside), ("body2", sheet_body_inside),
-          ("pin", sheet_pin), ("asm", sheet_assembly), ("pcb", sheet_pcb)]
+          ("asm", sheet_assembly), ("pcb", sheet_pcb)]
 
 if __name__ == "__main__":
     main()
