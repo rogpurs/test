@@ -27,22 +27,21 @@ def write_stl(wp, path, tol=0.08):
 
 
 s_nfc = (L.S_ANT_TOP + L.S_ANT_BOT) / 2
-s_logo = (L.S_PCB_END + L.ZFT / L.cA) / 2
 parts = {
     "base": L.make_base(),
     "body": L.make_body(),
     "pcb": L.make_pcb_ref(),
     "battery": L.make_bat_ref(),
+    "main": L.make_main_ref(),
     "switch": L.make_sw_ref(),
     "pin": L.pin_in_assembly(L.make_pin(0.0)),
     "sticker": L.face_wp(s_nfc, L.STICKER_DEPTH).placeSketch(
         cq.Sketch().rect(L.NFC_STICKER, L.NFC_STICKER).vertices().fillet(5)).extrude(0.35).union(
-        L.face_wp(s_logo, L.STICKER_DEPTH).placeSketch(
+        L.logo_wp(L.STICKER_DEPTH).placeSketch(
             cq.Sketch().rect(*L.LOGO_STICKER).vertices().fillet(3)).extrude(0.35)),
     "led": L.face_wp(L.S_ANT_BOT + L.LED_S_BELOW_ANT, L.WALL_FRONT - 0.5)
     .rect(L.SLIT_L, L.SLIT_W).extrude(L.WALL_FRONT - 0.55),
-    "ferrite": L.face_wp((L.S_ANT_TOP + L.S_ANT_BOT) / 2 + 0.5, L.K_PCB_B + L.FERRITE_T)
-    .rect(L.ANT_SIZE + 2, L.ANT_SIZE + 1).extrude(L.FERRITE_T),
+    "ferrite": L.make_ferrite_ref(),
 }
 for k, w in parts.items():
     write_stl(w, os.path.join(HERE, k + ".stl"))

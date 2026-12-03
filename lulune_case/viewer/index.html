@@ -53,8 +53,8 @@ output{font:500 14px "Space Grotesk",sans-serif;color:var(--bronze);white-space:
 <header>
   <h1>Lulune 屋外NFCリーダー ケース</h1>
   <div class="specs">
-    <span><b>62×134</b>mm 本体</span><span><b>18 / 56</b>mm 奥行（上 / 下）</span>
-    <span><b>12.0</b>mm アンテナ〜金属</span><span><b>86</b>% VHB面積</span><span><b>0</b> 干渉</span>
+    <span><b>55×124</b>mm 本体</span><span><b>34.5</b>mm 奥行</span>
+    <span><b>12.0</b>mm アンテナ〜金属</span><span><b>84</b>% VHB面積</span><span><b>0</b> 干渉</span>
   </div>
 </header>
 <main>
@@ -96,14 +96,15 @@ const PARTS=[
  {k:'body',n:'本体',c:'#2a312d',r:.6,edges:true,move:'body'},
  {k:'sticker',n:'ステッカー',c:'#A68A64',r:.45,move:'body'},
  {k:'led',n:'LEDスリット',c:'#ffd59a',r:.3,emi:'#e0a45a',move:'body'},
- {k:'pcb',n:'PCB',c:'#2e7d4f',r:.5,move:'pcb'},
+ {k:'pcb',n:'アンテナ基板',c:'#2e7d4f',r:.5,move:'pcb'},
+ {k:'main',n:'メイン基板',c:'#2f6f8f',r:.5,move:'main'},
  {k:'ferrite',n:'フェライト',c:'#6b6b6b',r:.9,move:'pcb'},
  {k:'battery',n:'電池ボックス',c:'#b89a6f',r:.7,move:'bat'},
  {k:'switch',n:'検知スイッチ',c:'#3355cc',r:.5,move:'sw'},
  {k:'pin',n:'押し棒',c:'#d23c3c',r:.5,move:'pin'},
  {k:'metal',n:'郵便受け面',c:'#b9bdc1',r:.35,op:.45},
 ];
-const EXP={body:120,pcb:78,bat:40,sw:28,pin:20};
+const EXP={body:120,pcb:95,main:70,bat:40,sw:28,pin:20};
 const msg=document.getElementById('msg'),cv=document.getElementById('cv'),stage=document.getElementById('stage');
 let M=null;
 if(!window.THREE){msg.textContent='3D表示のライブラリを読み込めませんでした。ページを再読み込みしてください。'}
@@ -180,9 +181,9 @@ async function start(){
   // プリセット
   const PRE=[
     {n:'外観',s:{exp:0,cut:33,tilt:0,lift:0,op:0},v:'斜め',c:'取り付けた状態。ブロンズの部分がステッカー、細い線がLEDスリット。'},
-    {n:'中央の断面',s:{exp:0,cut:0,tilt:0,lift:0,op:0},v:'横',c:'くさびの中。PCBは正面と平行で、上端がいちばん金属に近い（12.0mm）。電池はアンテナより下。'},
+    {n:'中央の断面',s:{exp:0,cut:0,tilt:0,lift:0,op:0},v:'横',c:'上半分だけ18°傾いた形。アンテナ基板は斜面と平行で、上端がいちばん金属に近い（12.0mm）。下の垂直部に、電池（奥）とメイン基板（手前・縦置き）。'},
     {n:'押し棒の断面',s:{exp:0,cut:18,tilt:0,lift:0,op:0},v:'横',c:'赤い押し棒が台座の穴を抜けて金属面に当たり、青いスイッチを押している。本体を外しても、台座ごとはがしても離れて検知する。'},
-    {n:'分解',s:{exp:1,cut:33,tilt:0,lift:0,op:0},v:'右斜め',c:'金属面 ← 台座 ← 押し棒・スイッチ・電池 ← PCB ← 本体。'},
+    {n:'分解',s:{exp:1,cut:33,tilt:0,lift:0,op:0},v:'右斜め',c:'金属面 ← 台座 ← 押し棒・スイッチ・電池 ← メイン基板 ← アンテナ基板 ← 本体。'},
     {n:'中を透かす',s:{exp:0,cut:33,tilt:0,lift:0,op:.7},v:'斜め',c:'本体を透かして部品の位置を見る。'},
     {n:'裏側',s:{exp:.55,cut:33,tilt:0,lift:0,op:0},v:'裏',hide:['metal','base'],c:'本体の裏（台座を隠して表示）。裏は全面開口で、台座がふたを兼ねる。外せば電池ボックスがすぐ出る。縁の溝にパッキン。'},
   ];

@@ -74,7 +74,7 @@ def main():
     plt.rcParams["font.family"] = ["IPAGothic", "DejaVu Sans"]
     base = L.make_base()
     body = L.make_body()
-    pcb = L.make_pcb_ref()
+    pcb = L.make_pcb_ref().union(L.make_main_ref())
     bat = L.make_bat_ref()
     sw = L.make_sw_ref()
     pin = L.pin_in_assembly(L.make_pin(0.0))
@@ -86,11 +86,10 @@ def main():
     draw(ax, base, C_BASE)
     draw(ax, body, C_BODY)
     s_nfc = (L.S_ANT_TOP + L.S_ANT_BOT) / 2
-    s_logo = (L.S_PCB_END + L.ZFT / L.cA) / 2
     import cadquery as cq
     st1 = (L.face_wp(s_nfc, L.STICKER_DEPTH)
            .placeSketch(cq.Sketch().rect(L.NFC_STICKER, L.NFC_STICKER).vertices().fillet(5)).extrude(0.8))
-    st2 = (L.face_wp(s_logo, L.STICKER_DEPTH)
+    st2 = (L.logo_wp(L.STICKER_DEPTH)
            .placeSketch(cq.Sketch().rect(*L.LOGO_STICKER).vertices().fillet(3)).extrude(0.8))
     glow = L.face_wp(L.S_ANT_BOT + L.LED_S_BELOW_ANT, 0.3).rect(L.SLIT_L, L.SLIT_W).extrude(0.4)
     draw(ax, st1, C_BRONZE)
