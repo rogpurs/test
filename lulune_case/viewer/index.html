@@ -53,7 +53,7 @@ output{font:500 14px "Space Grotesk",sans-serif;color:var(--bronze);white-space:
 <header>
   <h1>Lulune 屋外NFCリーダー ケース</h1>
   <div class="specs">
-    <span><b>57×124</b>mm 本体</span><span><b>40.7</b>mm 奥行</span>
+    <span><b>58×124</b>mm 本体</span><span><b>40.7</b>mm 奥行</span>
     <span><b>12.0</b>mm アンテナ〜金属</span><span><b>85</b>% VHB面積</span><span><b>0</b> 干渉</span>
   </div>
 </header>
@@ -102,7 +102,7 @@ const PARTS=[
  {k:'battery',n:'電池ボックス',c:'#b89a6f',r:.7,move:'bat'},
  {k:'metal',n:'郵便受け面',c:'#b9bdc1',r:.35,op:.45},
 ];
-const EXP={body:120,pcb:95,bat:40};
+const EXP={body:120,pcb:95,bat:0};
 const msg=document.getElementById('msg'),cv=document.getElementById('cv'),stage=document.getElementById('stage');
 let M=null;
 if(!window.THREE){msg.textContent='3D表示のライブラリを読み込めませんでした。ページを再読み込みしてください。'}
@@ -180,9 +180,9 @@ async function start(){
   const PRE=[
     {n:'外観',s:{exp:0,cut:33,tilt:0,lift:0,op:0},v:'斜め',c:'取り付けた状態。ブロンズの部分がステッカー、細い線がLEDスリット。'},
     {n:'中央の断面',s:{exp:0,cut:0,tilt:0,lift:0,op:0},v:'横',c:'上半分だけ18°傾いた形。基板は1枚で斜面と平行。上がNFCアンテナ（上端が金属から12.0mm）、下の帯の裏にESP32など。電池ボックスはその奥。'},
-    {n:'分解',s:{exp:1,cut:33,tilt:0,lift:0,op:0},v:'右斜め',c:'金属面 ← 台座 ← 電池ボックス ← 基板 ← 本体。止めるのは底のいたずら防止ねじ1本だけ。'},
+    {n:'分解',s:{exp:1,cut:33,tilt:0,lift:0,op:0},v:'右斜め',c:'金属面 ← 台座（電池ボックス付き） ← 基板 ← 本体。止めるのは底のいたずら防止ねじ1本だけ。'},
     {n:'中を透かす',s:{exp:0,cut:33,tilt:0,lift:0,op:.7},v:'斜め',c:'本体を透かして部品の位置を見る。'},
-    {n:'裏側',s:{exp:.55,cut:33,tilt:0,lift:0,op:0},v:'裏',hide:['metal','base'],c:'本体の裏（台座を隠して表示）。裏は全面開口で、台座がふたを兼ねる。電池ボックスは左右のツメで本体に固定（落ちない）。電池だけ抜いて交換できる。'},
+    {n:'裏側',s:{exp:.55,cut:33,tilt:0,lift:0,op:0},v:'裏',hide:['metal','base'],c:'本体の裏（台座を隠して表示）。裏は全面開口で、台座がふたを兼ねる。中は基板だけ。電池ボックスは台座のツメに固定（本体を外しても台座に残る）。'},
   ];
   const pr=document.getElementById('presets');
   pr.innerHTML=PRE.map((p,i)=>`<button data-i="${i}">${p.n}</button>`).join('')+'<button data-i="m">取り付けの動き</button>';

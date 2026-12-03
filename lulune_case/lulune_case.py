@@ -30,7 +30,7 @@ BASE_T = 3.0           # 台座の板厚（アンテナ距離の一部）
 ANT_TO_METAL = 12.0    # PCB裏面(アンテナ上端) ～ 金属面 の最短距離 [10..15]
 
 # --- 本体外形 ---
-BODY_W = 57.0          # 横幅（電池ボックスを押さえるスナップ腕が側壁との間に入る）
+BODY_W = 58.0          # 横幅（電池ボックスを押さえるスナップ腕が側壁との間に入る）
 TILT_DEG = 18.0        # 正面の上向き角度
 WALL = 2.0             # 側面・天面・底面の肉厚
 WALL_FRONT = 2.0       # 正面の肉厚（ステッカー凹み部で 2.0-0.5 = 1.5mm 均一）
@@ -65,7 +65,7 @@ BAT_L = 58.0           # 縦（Z）
 BAT_W = 47.0           # 横（X）
 BAT_T = 15.0           # 厚み（Y）
 BAT_CLR = 0.4
-BAT_GAP = 2.0          # 台座～電池ボックスの開いた面（電池が台座に当たらない）
+BAT_GAP = 0.0          # 電池ボックスの底を台座に直接置く（開いた面は正面側）
 BAT_ARM_T = 1.2        # 電池ボックスを押さえるスナップ腕の厚み（側壁との間で外へたわむ）
 BAT_ARM_W = 8.0        # スナップ腕の幅（Z）
 BAT_LIP = 0.8          # 爪がボックスの縁に掛かる量
@@ -82,7 +82,7 @@ HOOK_ARM_T = 3.0
 HOOK_GAP = 0.6
 
 # --- 合わせ面（座面）とパッキン ---
-LEDGE_W = 3.6          # 本体側の座面の幅
+LEDGE_W = 1.8          # 本体側の座面の幅
 LEDGE_D = 3.0          # 上辺の座面の厚み（フックの垂れ壁を支える）
 LEDGE_D_SIDE = 1.4     # 左右の座面の厚み（電池の裏に回り込まない）
 
@@ -175,7 +175,7 @@ HOOK_Z = HOOK_LIP_TOP - HOOK_LIP_H        # 腕の上面 = 本体垂れ壁が乗
 
 BOSS_Y = BASE_T + BOSS_D / 2
 LOGO_Z = Z_SE * 0.55
-BAT_ARM_Z = (BAT_Z0 + 10.0, BAT_Z1 - 14.0)   # スナップ腕の高さ（左右2本ずつ）
+BAT_ARM_Z = (BAT_Z0 + 12.0, BAT_Z1 - 12.0)   # 台座のスナップ腕の高さ（左右2本ずつ）
 
 
 # =====================================================================
@@ -288,6 +288,22 @@ def make_base():
                     .circle(INSERT_D / 2 + 0.5).workplane(offset=0.5)
                     .circle(INSERT_D / 2).loft())
 
+    # ---- 電池ボックスの受け（台座側）：底を台座に置き、左右のスナップ腕の爪が正面側の縁に掛かる
+    gx = BAT_W / 2 + BAT_CLR
+    base = base.union(box(-12, 12, BASE_T - 0.01, BAT_Y0 + 6, BASE_Z0 + BOSS_H - 0.01, BAT_Z0 - BAT_CLR))
+    yt = BAT_Y0 + BAT_T + BAT_CLR          # ボックスの縁（正面側）
+    for sgn in (-1, 1):
+        for zc in BAT_ARM_Z:
+            z0 = zc - BAT_ARM_W / 2
+            arm = box(gx, gx + BAT_ARM_T, BASE_T - 0.01, yt + 1.6, z0, z0 + BAT_ARM_W)
+            lip = (cq.Workplane("XY", origin=(0, 0, z0))
+                   .polyline([(gx + 0.01, yt), (gx - BAT_LIP, yt), (gx - BAT_LIP, yt + 0.8),
+                              (gx, yt + 1.6)]).close()
+                   .extrude(BAT_ARM_W))
+            a = arm.union(lip)
+            if sgn < 0:
+                a = a.mirror("YZ")
+            base = base.union(a)
     return base
 
 
@@ -334,40 +350,6 @@ def make_body():
     except Exception:
         pass
     body = body.union(rib)
-
-    _chk('before 電池ポケット', body)
-    # ---- 電池ポケット（左右ガイド・前止め・棚）
-    gx = BAT_W / 2 + BAT_CLR
-    # PCB裏面の部品域（+0.5mm）は避ける
-    keep = (face_wp((PCB_TOP_S + S_PCB_END) / 2, K_PCB_B + ANT_BACK_MAX + 0.5)
-            .rect(PCB_W + 4, PCB_L + 4).extrude(PCB_T + ANT_BACK_MAX + 0.5))
-    for sgn in (-1, 1):
-        g = box(gx, INNER_HW + 0.01, BASE_T, FRONT_STOP_Y + 2, SHELF_Z0, BAT_Z1).cut(keep)
-        shelf = box(10.5, INNER_HW + 0.01, BASE_T, FRONT_STOP_Y + 2, SHELF_Z0, BAT_Z0)
-        if sgn < 0:
-            g, shelf = g.mirror("YZ"), shelf.mirror("YZ")
-        body = body.union(g).union(shelf)
-    for zc in (BAT_Z0 + 7.5, BAT_Z1 - 10.5):
-        bar = box(-gx - 0.01, gx + 0.01, FRONT_STOP_Y, FRONT_STOP_Y + 2, zc - 1.5, zc + 1.5)
-        body = body.union(bar.cut(keep))
-    # 電池ボックスを押さえるスナップ腕（前止め側が根元、壁側の先端の爪がボックスの縁に掛かる）
-    for sgn in (-1, 1):
-        for zc in BAT_ARM_Z:
-            z0, z1 = zc - BAT_ARM_W / 2, zc + BAT_ARM_W / 2
-            # 腕のまわりのガイド・座面を逃がす（腕が外へたわめるように）
-            clr = box(gx - 0.01, INNER_HW + 0.01, BASE_T - 1, FRONT_STOP_Y, z0 - 0.6, z1 + 0.6)
-            arm = box(gx, gx + BAT_ARM_T, BAT_Y0 - 0.1, FRONT_STOP_Y + 0.5, z0, z1)
-            lip = (cq.Workplane("XY", origin=(0, 0, z0))
-                   .polyline([(gx, BAT_Y0 - 1.6), (gx - BAT_LIP, BAT_Y0 - 0.8),
-                              (gx - BAT_LIP, BAT_Y0 - 0.1), (gx + 0.01, BAT_Y0 - 0.1)]).close()
-                   .extrude(BAT_ARM_W))
-            a = arm.union(lip).union(box(gx, gx + BAT_ARM_T, BAT_Y0 - 1.6, BAT_Y0, z0, z1))
-            if sgn < 0:
-                clr, a = clr.mirror("YZ"), a.mirror("YZ")
-            body = body.cut(clr)
-            body = body.union(a.cut(keep))
-    # 下段の棚を左右つなぐ補強（電池下端を受ける）
-    body = body.union(box(-10.5, 10.5, FRONT_STOP_Y - 3, FRONT_STOP_Y + 2, SHELF_Z0, BAT_Z0))
 
     _chk('before 下ねじ座', body)
     # ---- 下ねじ座 + ざぐり

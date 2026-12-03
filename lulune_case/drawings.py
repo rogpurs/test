@@ -252,7 +252,14 @@ def sheet_base(pdf):
     fv.dim((L.HOOK_W / 2, 0, L.HOOK_LIP_TOP), (-L.HOOK_W / 2, 0, L.HOOK_LIP_TOP), 6, "h",
            suf="（フック幅）")
     fv.dim((L.BOSS_W / 2, 0, Z0), (-L.BOSS_W / 2, 0, Z0), -5, "h")
-    fv.leader((0, 0, (L.BAT_Z0 + L.BAT_Z1) / 2), -12, -18, "平らな板（電池ボックスは本体側に固定）")
+    gx = L.BAT_W / 2 + L.BAT_CLR
+    za_, zb_ = L.BAT_ARM_Z
+    fv.dim((-gx, 0, L.BAT_Z1), (gx, 0, L.BAT_Z1), 4, "h", suf="（電池ボックス 47 が入る）", fs=6.5)
+    fv.leader((gx + 0.6, 0, zb_), -14, 8, f"電池ボックスを押さえるツメ ×4\n（腕 {f1(L.BAT_ARM_T)} 厚、爪の掛かり {f1(L.BAT_LIP)}）",
+              ha="right")
+    fv.leader((0, 0, L.BAT_Z0 - 1), -30, 10, "電池ボックスの受け（下端が乗る）", ha="right")
+    fv.dim((-HW, 0, L.BAT_Z0), (-HW, 0, za_), 4, "v", fs=6.5)
+    fv.dim((-HW, 0, za_), (-HW, 0, zb_), 4, "v", suf="（ツメ）", fs=6.5)
     fv.leader((-8, 0, L.HOOK_Z - 2), 36, -10, "上フック（本体の垂れ壁を受ける）")
     fv.leader((-L.BOSS_W / 2 + 1, 0, Z0 + L.BOSS_H - 1), 44, 6,
               f"下ボス {f1(L.BOSS_W)}×{f1(L.BOSS_D)}×高{f1(L.BOSS_H)}")
@@ -261,7 +268,8 @@ def sheet_base(pdf):
     # 右側面図
     rx = fx + s * HW + 75
     rv = View(sh, base, "right", rx, fy, s)
-    rv.set_bounds([(0, hk_y, Z0), (0, 0, Z1)])
+    yt = L.BAT_Y0 + L.BAT_T + L.BAT_CLR
+    rv.set_bounds([(0, yt + 1.6, Z0), (0, 0, Z1)])
     rv.title("右側面図", dy=12)
     rv.dim((0, 0, Z0), (0, bt, Z0), -6, "h")
     rv.dim((0, 0, Z0), (0, bt + L.BOSS_D, Z0), -13, "h")
@@ -271,7 +279,9 @@ def sheet_base(pdf):
     rv.dim((0, hk_y, L.HOOK_Z - L.HOOK_ARM_T), (0, hk_y, L.HOOK_Z), -5, "v")
     rv.leader((0, bt + L.HOOK_SLOT / 2, L.HOOK_Z + 1.5), 18, 16,
               f"フックのすき間 {f1(L.HOOK_SLOT)}\n（本体の垂れ壁が入る）", ha="left")
-    rv.leader((0, 0, 60), 10, 0, "裏面＝VHB 面（平ら）", ha="left")
+    rv.leader((0, 0, 95), -10, 0, "裏面＝VHB 面（平ら）", ha="right")
+    rv.dim((0, 0, L.BAT_ARM_Z[1] + L.BAT_ARM_W / 2), (0, yt + 1.6, L.BAT_ARM_Z[1] + L.BAT_ARM_W / 2), 8, "h", fs=6.5,
+           suf="（ツメの高さ）")
 
     # 上面図・下面図
     tx = rx + 115
@@ -281,7 +291,7 @@ def sheet_base(pdf):
     tv.dim((HW, 0, 0), (HW, hk_y, 0), -6, "v")
     tv.dim((L.HOOK_W / 2, hk_y, 0), (-L.HOOK_W / 2, hk_y, 0), -6, "h")
 
-    bv = View(sh, base, "bottom", tx, 205, s)
+    bv = View(sh, base, "bottom", tx, 186, s)
     bv.set_bounds([(-HW, 0, 0), (HW, bt + L.BOSS_D, 0)])
     bv.title("下面図（図の上＝本体側）", dy=5)
     bv.circle_cl((0, L.BOSS_Y, 0), L.INSERT_D / 2)
@@ -290,7 +300,7 @@ def sheet_base(pdf):
               f"M3 インサート下穴 φ{f1(L.INSERT_D)} 深さ{f1(L.INSERT_L)}\n入口 C0.5、奥は φ{f1(L.SCREW_CLR)} 貫通")
 
     # 背面図（VHB 面）
-    kv = View(sh, base, "back", tx, 70 - 0.9 * Z0, 0.9)
+    kv = View(sh, base, "back", tx, 64 - 0.9 * Z0, 0.9)
     kv.set_bounds([(-HW, 0, Z0), (HW, 0, Z1)])
     kv.title("背面図（VHB 面）0.9 : 1", dy=4)
     kv.leader((0, 0, 60), 18, 30, "全面に VHB を貼る（穴なし）")
@@ -298,6 +308,7 @@ def sheet_base(pdf):
     sh.notes(GENERAL + [
         "M3×5.7 熱圧入インサート（真鍮）を下から入れる。はんだごて 220℃ 前後でゆっくり押し込む。",
         "パッキンはなし。雨は本体のひさしと、台座を覆う本体のふちで防ぎ、下から抜く。",
+        "電池ボックスは底を台座に当て、開いた面を正面側に向けて押し込む（左右のツメ 4 個でカチッ）。電池交換は本体を外して、台座に付けたまま。",
         "裏面全体に 3M VHB 5952（1.1mm）。脱脂＋プライマー、圧着後 24 時間は本体を付けない。",
     ], x=10, y=40)
     sh.save("10_drawing_base.png", pdf)
@@ -379,7 +390,6 @@ def sheet_body_outside(pdf):
               "垂れ壁\n（台座フックに掛かる）", ha="right")
     av.leader((0, L.BOSS_Y + 4, L.PAD_H - 0.5), 22, -18,
               f"下ねじ座：φ{f1(L.SCREW_CLR)} 穴、\nざぐり φ{f1(L.HEAD_D)} 深さ{f1(L.HEAD_RECESS)}", ha="left")
-    av.leader((0, L.FRONT_STOP_Y + 1, L.BAT_Z0 + 7.5), 26, 2, "電池の前止め", ha="left")
     av.leader((0, L.Y_V - 1, 40), -14, 10, f"肉厚 {f1(L.WALL)}（側面・天面・底面・下の正面）", ha="right")
 
     sh.notes(GENERAL + [
@@ -403,18 +413,10 @@ def sheet_body_inside(pdf):
     bv.set_bounds([(-W2, 0, 0), (W2, 0, H)])
     bv.title("背面図（壁側から見る＝中身が見える）", dy=14)
     bv.cl((0, 0, 0), (0, 0, H))
-    gx = L.BAT_W / 2 + L.BAT_CLR
     bv.dim((-W2, 0, 0), (W2, 0, 0), -9, "h")
     bv.dim((-L.INNER_HW, 0, 30), (L.INNER_HW, 0, 30), 0, "h", suf="（内のり）", fs=6.5)
-    bv.dim((-gx, 0, L.BAT_Z1), (gx, 0, L.BAT_Z1), 4, "h", suf="（電池ポケット）", fs=6.5)
-    bv.dim((W2, 0, L.BAT_Z0), (W2, 0, L.BAT_Z1), -8, "v", suf="（電池）")
-    bv.dim((W2, 0, 0), (W2, 0, L.BAT_Z0), -8, "v", fs=6.5)
-    za_, zb_ = L.BAT_ARM_Z
-    bv.dim((W2, 0, L.BAT_Z0), (W2, 0, za_), -18, "v", fs=6.5)
-    bv.dim((W2, 0, za_), (W2, 0, zb_), -18, "v", suf="（ツメ）", fs=6.5)
-    bv.leader((-gx - 0.5, 0, zb_), -16, 10, f"電池ボックスを押さえるツメ ×4\n（腕 {f1(L.BAT_ARM_T)} 厚がたわんでカチッと掛かる）",
-              ha="right")
-    bv.leader((-gx - 0.5, 0, za_), -16, -8, f"爪の掛かり {f1(L.BAT_LIP)}", ha="right")
+    bv.dim((-L.INNER_HW + L.LEDGE_W, 0, 60), (L.INNER_HW - L.LEDGE_W, 0, 60), 0, "h",
+           suf=f"（入口：基板 {f1(L.PCB_W)} が通る）", fs=6.5)
     bv.dim((-L.HOOK_W / 2 + 1, 0, L.HOOK_Z), (L.HOOK_W / 2 - 1, 0, L.HOOK_Z), -4, "h", suf="（垂れ壁）", fs=6.5)
     bv.leader((-10, 0, L.HOOK_Z + 2), -40, 16, "垂れ壁：台座のフックに上から掛ける", ha="right")
     bv.leader((-L.INNER_HW + 1, 0, 90), -18, 0,
@@ -453,7 +455,7 @@ def sheet_body_inside(pdf):
 
     sh.notes(GENERAL + [
         "基板は 1 枚。スナップ爪 4 個だけで斜面に固定（ねじ・金属なし）。",
-        "電池ボックスは開いた面を壁側に向けて入れ、左右のツメ 4 個で固定。本体を外しても落ちない。電池だけ抜いて交換。",
+        "中は基板だけ（電池ボックスは台座側に固定）。基板は裏の入口からまっすぐ入れて斜面に押し当てる。",
         "固定は底のいたずら防止ねじ 1 本だけ（台座の M3 インサートに入る）。",
     ], x=10, y=40)
     sh.save("12_drawing_body_inside.png", pdf)
@@ -503,7 +505,7 @@ def sheet_assembly(pdf):
     v.leader(L.fp(25, L.K_PCB_F + 0.8), 22, 22, "⑤ 基板（1 枚、斜面、スナップ爪で固定）", ha="left")
     v.leader(L.fp(35, L.K_PCB_B + 0.15), -30, 14, "⑥ フェライト 0.3", ha="right")
     v.leader(L.fp(L.S_PCB_END - 8, L.K_PCB_B + 2), 34, 26, "⑦ 基板の裏の部品（ESP32・PN7161・コネクタ）", ha="left")
-    v.leader((0, (L.BAT_Y0 + L.FRONT_STOP_Y) / 2, 28), -40, -10, "⑧ 電池ボックス 単3×3（ツメで本体に固定）", ha="right")
+    v.leader((0, L.BAT_Y0 + L.BAT_T / 2, 28), -40, -10, "⑧ 電池ボックス 単3×3（ツメで台座に固定）", ha="right")
     v.leader((0, L.BASE_T + 1, 117), -30, 14, "上フック（台座）＋垂れ壁（本体）", ha="right")
     v.leader((0, L.BOSS_Y, 3), -38, -12, "いたずら防止ねじ M3×10（下から）", ha="right")
 

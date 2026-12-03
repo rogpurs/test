@@ -114,7 +114,7 @@ def main():
     draw(ax, pcb.translate(off), C_PCB)
     draw(ax, body.translate((0, 120, 0)), C_BODY, 0.9)
     setup(ax, ((-50, 50), (-5, 180), (-5, 140)), 18, 22,
-          "分解図：金属面 ← 台座 ← 電池ボックス ← 基板 ← 本体")
+          "分解図：金属面 ← 台座（電池ボックスを固定） ← 基板 ← 本体")
     flush()
     fig.tight_layout()
     fig.savefig(os.path.join(DOCS, "02_exploded.png"))
@@ -123,7 +123,7 @@ def main():
     # 3) 中央断面 / 電池のツメの位置の断面（側面図 X 方向から）
     fig = plt.figure(figsize=(13, 8), dpi=130)
     for i, (xc, ttl) in enumerate(((0.0, "中央断面（X=0）"),
-                                   (L.BAT_W / 2 + L.BAT_CLR + 0.6, "電池ボックスを押さえるツメの断面"))):
+                                   (L.BAT_W / 2 + L.BAT_CLR + 0.6, "電池ボックスを押さえるツメ（台座側）の断面"))):
         cut = L.box(xc, 100, -50, 200, -20, 200)
         ax = fig.add_subplot(1, 2, i + 1, projection="3d")
         draw(ax, metal.cut(cut), "#b8bcc0", 0.6, light=(1, 0.2, 0.3))
@@ -141,10 +141,10 @@ def main():
     fig = plt.figure(figsize=(12, 7), dpi=130)
     ax = fig.add_subplot(1, 2, 1, projection="3d")
     draw(ax, base, C_BASE)
-    setup(ax, ((-35, 35), (-5, 20), (0, 135)), 20, 55, "台座（表側：上フック・ねじ用ボス）")
+    setup(ax, ((-35, 35), (-5, 20), (0, 135)), 20, 55, "台座（上フック・電池のツメ・ねじ用ボス）")
     ax = fig.add_subplot(1, 2, 2, projection="3d")
     draw(ax, body, "#55605a")
-    setup(ax, ((-35, 35), (-5, 65), (0, 140)), 15, -150, "本体の裏（電池ポケットとツメ・基板の爪・ねじ座）")
+    setup(ax, ((-35, 35), (-5, 65), (0, 140)), 15, -150, "本体の裏（中は基板だけ・基板の爪・ねじ座）")
     flush()
     fig.tight_layout()
     fig.savefig(os.path.join(DOCS, "04_base_and_body_back.png"))
