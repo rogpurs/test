@@ -203,8 +203,10 @@ class Router:
         b = self.b
         self.fixed_tracks, self.fixed_vias = [], []
         self.pads = {}
+        self.plabel = {}
         for fp in b.GetFootprints():
             for pad in fp.Pads():
+                self.plabel[pad.m_Uuid.AsString()] = fp.GetReference() + "." + pad.GetNumber()
                 net = pad.GetNetname()
                 if not (pad.IsOnLayer(pcbnew.F_Cu) or pad.IsOnLayer(pcbnew.B_Cu)):
                     if pad.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH:
@@ -450,7 +452,7 @@ class Router:
                     break
             if not path:
                 fails += 1
-                self.failed.append((net, pads[k].GetParentFootprint().GetReference() + "." + pads[k].GetNumber()))
+                self.failed.append((net, self.plabel[pads[k].m_Uuid.AsString()]))
                 continue
             self.commit(net, w, path)
             for li, j, i in path:
