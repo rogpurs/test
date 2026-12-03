@@ -300,6 +300,55 @@ def place():
                 t.SetNet(p.GetNet())
                 t.SetLocked(True)
                 board.Add(t)
+    # RX の 2 本（RXN は右の整合回路、RXP は左から来て U3 の前で交差する）を先に配線
+    def P(x, y):
+        return V(x, y)
+
+    def seg(net, layer, pts, w=0.2):
+        n = get_net(board, net)
+        for a, c in zip(pts, pts[1:]):
+            t = pcbnew.PCB_TRACK(board)
+            t.SetStart(P(*a))
+            t.SetEnd(P(*c))
+            t.SetWidth(mm(w))
+            t.SetLayer(layer)
+            t.SetNet(n)
+            t.SetLocked(True)
+            board.Add(t)
+
+    def via(net, p):
+        v = pcbnew.PCB_VIA(board)
+        v.SetPosition(P(*p))
+        v.SetWidth(mm(0.6))
+        v.SetDrill(mm(0.3))
+        v.SetNet(get_net(board, net))
+        v.SetLocked(True)
+        board.Add(v)
+
+    rxp = {p.GetNetname(): p for f in board.GetFootprints() for p in f.Pads() if p.GetNetname() in ("RXN", "RXP")}
+    pin = {}
+    for f in board.GetFootprints():
+        for p in f.Pads():
+            if p.GetNetname() in ("RXN", "RXP"):
+                x = pcbnew.ToMM(p.GetPosition().x) - 100
+                y = D.BOARD_H - (pcbnew.ToMM(p.GetPosition().y) - 100)
+                pin[(f.GetReference(), p.GetNetname())] = (round(x, 3), round(y, 3))
+    n15 = pin[("U3", "RXN")]
+    n16 = pin[("U3", "RXP")]
+    cn = pin[("C34", "RXN")]
+    cp = pin[("C35", "RXP")]
+    # RXN：ピン 15 → すぐ上でビア → 表（F.Cu）で右上へ → ビア → C34
+    v1 = (n15[0] - 0.15, n15[1] + 1.36)
+    v2 = (cn[0] - 0.12, cn[1] + 0.8)
+    seg("RXN", pcbnew.B_Cu, [n15, (n15[0], n15[1] + 0.9), v1])
+    via("RXN", v1)
+    seg("RXN", pcbnew.F_Cu, [v1, (v1[0], v1[1] + 2.1), (v2[0], v1[1] + 2.1 + (v2[0] - v1[0])), v2])
+    via("RXN", v2)
+    seg("RXN", pcbnew.B_Cu, [v2, (cn[0], cn[1] + 0.3), cn])
+    # RXP：ピン 16 → 上へ → 左へ（上のコンデンサ列の上を通る）→ C35 まで上へ
+    ya = 17.5
+    seg("RXP", pcbnew.B_Cu, [n16, (n16[0], ya - 0.3), (n16[0] - 0.3, ya), (cp[0] + 0.3, ya),
+                             (cp[0], ya + 0.3), (cp[0], cp[1])])
     # 裏返した QFN の放熱パッドから表の GND ベタへビア（U3: 3×3、U4: 1）
     for ref, num, n, pitch in (("U3", "41", 3, 1.2), ("U4", "17", 1, 0)):
         fp = board.FindFootprintByReference(ref)
