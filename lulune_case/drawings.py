@@ -577,7 +577,8 @@ def sheet_pcb(pdf):
         if side == "front":
             R2(a0, Y(L.S_ANT_BOT), L.ANT_SIZE, L.ANT_SIZE, "#2e7d32", lw=0.9)
             for sx in (-1, 1):
-                R2(W / 2 + sx * L.LED_X - 1, yl - 1, 2, 2, "#c49000", fc="#ffe9a8")
+                ax.add_patch(plt.Circle(P(W / 2 + sx * L.LED_X, yl), s * L.LED_HOLE_D / 2, fc="white", ec=C_LINE,
+                                        lw=0.7))
             ax.text(*(P(W / 2, Lb) + [0, 12]), "表面（外側＝ステッカー側から見る）", ha="center", fontsize=9.5,
                     weight="bold")
         else:
@@ -586,8 +587,11 @@ def sheet_pcb(pdf):
             R2(e0, 0, L.ESP_W, L.ESP_L, "#3949ab", fc="#dfe3f7")
             R2(e0 - 1, 0, L.ESP_W + 2, L.ESP_ANT_L, C_NOTE, ls="--")
             R2(3, 6, 6, 5, "#6d4c41", fc="#efe0d6")
-            R2(W - 14, 3, 8, 6, "#6d4c41", fc="#efe0d6")
-            R2(W - 14, 12, 8, 6, "#6d4c41", fc="#efe0d6")
+            R2(W - 15, 2.5, 8.5, 8.5, "#6d4c41", fc="#efe0d6")
+            R2(W - 6, 3, 3, 6, "#6d4c41", fc="#efe0d6")
+            R2(3, 13, 5, 3.5, "#6d4c41", fc="#efe0d6")
+            for sx in (-1, 1):
+                R2(W / 2 + sx * L.LED_X - 1.6, yl - 0.8, 3.2, 1.6, "#c49000", fc="#ffe9a8")
             R2(4, Y(L.S_ANT_BOT + 3) - 5, 5, 5, "#00695c", fc="#c8ebe4")
             ax.text(*(P(W / 2, Lb) + [0, 12]), "裏面（壁側から見る＝左右反転）", ha="center", fontsize=9.5,
                     weight="bold")
@@ -602,11 +606,11 @@ def sheet_pcb(pdf):
             dim2(ax, P(W, Y(L.S_ANT_BOT)), P(W, Y(L.S_ANT_TOP)), -12, "v", s)
             dim2(ax, P(W, 0), P(W, Y(L.S_ANT_BOT)), -4, "v", s)
             dim2(ax, P(0, Y(L.S_ANT_BOT)), P(a0, Y(L.S_ANT_BOT)), -4, "h", s, fs=6.5)
-            dim2(ax, P(W / 2 - L.LED_X, yl), P(W / 2 + L.LED_X, yl), 6, "h", s, fs=6.5, suf="（LED 中心）")
+            dim2(ax, P(W / 2 - L.LED_X, yl), P(W / 2 + L.LED_X, yl), 6, "h", s, fs=6.5, suf="（LED 穴の中心）")
             dim2(ax, P(0, 0), P(0, yl), 18, "v", s, fs=6.5)
-            leader2(ax, P(W / 2 + L.LED_X, yl), 18, -18, "LED WS2812B-2020 ×2\n（本体の LED スリットの真裏）")
+            leader2(ax, P(W / 2 + L.LED_X, yl), 18, -18, f"LED の穴 φ{f1(L.LED_HOLE_D)} ×2\n（裏の LED の光が通る。スリットの真裏）")
             leader2(ax, P(W / 2 + L.TAB_X, Lb - 0.75), 14, 8, "スナップ爪の掛かり 0.9\n（部品・配線なし）")
-            leader2(ax, P(a0 + 4, Y(L.S_ANT_TOP) - 20), 26, 0, "NFC アンテナ（銅のパターン）\n表面の部品は高さ 0.9 以下")
+            leader2(ax, P(a0 + 4, Y(L.S_ANT_TOP) - 20), 26, 0, "NFC アンテナ（銅のパターン）\n表面は部品なし")
         else:
             P2 = P
             dim2(ax, P2(fx(e0), L.ESP_L), P2(fx(e0 + L.ESP_W), L.ESP_L), 5, "h", s, fs=6.5)
@@ -616,16 +620,20 @@ def sheet_pcb(pdf):
                 ((fx(2), Y(L.S_ANT_BOT + 1) - 1), 112, f"部品の帯（高さ {f1(L.ANT_BACK_MAX)} 以下）"),
                 ((fx(6.5), Y(L.S_ANT_BOT + 3) - 2.5), 100, "PN7161（NFC）＋整合回路\nアンテナのすぐ下"),
                 ((fx(W / 2), 14), 86, "ESP32-S3-MINI-1（Wi-Fi/BLE）\nアンテナ側を基板の下端に"),
-                ((fx(W - 10), 15), 72, "JST-PH コネクタ\n電池・スピーカー"),
-                ((fx(6), 8.5), 60, "電源（レギュレータ）"),
+                ((fx(W - 10.75), 6.75), 72, "音声アンプ MAX98357A（I2S）\n＋スピーカーの線のパッド"),
+                ((fx(6), 8.5), 60, "電源（昇降圧 3.3V）"),
+                ((fx(W - 4.5), 6), 34, "電池の線をはんだ付けするパッド"),
+                ((fx(5.5), 14.75), 20, "書き込み用パッド（USB / UART）"),
+                ((fx(W / 2 + L.LED_X), yl), 128, "LED ×2（リバースマウント）"),
                 ((fx(W / 2 + 6), 2), 48, f"ESP32 アンテナの下は\n銅箔・部品なし（下端から {f1(L.ESP_ANT_L)}）"),
             ]
             for (x, y), ty, t in items:
                 pt = P2(x, y)
                 leader2(ax, pt, 238 - pt[0], ty - pt[1] + 30, t, ha="right")
     sh.notes([
-        "1 枚の基板を本体の斜面（18°）に、スナップ爪 4 個で固定する。穴なし・ねじなし。",
-        f"表面＝NFC アンテナと LED だけ。裏面＝アンテナの真裏にフェライト、その下の帯に部品（高さ {f1(L.ANT_BACK_MAX)} 以下）。",
+        "片面実装：部品はすべて裏面（壁側）。表面は NFC アンテナの銅パターンとシルクだけ。スナップ爪 4 個で固定（ねじなし）。",
+        f"裏面：アンテナの真裏はフェライトだけ（部品なし）。部品はその下の帯に（高さ {f1(L.ANT_BACK_MAX)} 以下）。"
+        f"LED は裏面リバースマウントで φ{f1(L.LED_HOLE_D)} の穴から表へ光る。",
         "ESP32 のアンテナは基板の下端（NFC アンテナと金属の両方から一番遠い場所）。部品の位置は目安で、配線しやすいように動かしてよい。",
         "KiCad 用の外形は out/lulune_pcb_outline.dxf（表面から見た向き、原点＝左下）。",
     ], x=10, y=40, title="仕様")

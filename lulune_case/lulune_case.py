@@ -103,6 +103,7 @@ SPK_XC = 0.0           # スピーカー中心 X
 
 # --- LED スリット・ステッカー ---
 LED_X = 12.0
+LED_HOLE_D = 2.0      # 基板の LED 穴（裏面リバースマウント LED の光を表へ通す）
 LED_S_BELOW_ANT = 4.5
 SLIT_L, SLIT_W = 34.0, 1.2
 LED_WIN_L, LED_WIN_W = 40.0, 6.0      # 裏の窓（PET/拡散フィルム）貼り付け凹み
@@ -482,7 +483,7 @@ def export_pcb_dxf(path):
     msp = doc.modelspace()
     layers = {"Edge.Cuts": 7, "ANT_BACK_PARTS": 4,
               "NFC_ANTENNA": 3, "FERRITE_BACK": 8,
-              "ESP32_BACK": 5, "ESP32_ANT_KEEPOUT": 1, "LED_FRONT": 2, "TAB_KEEPOUT": 6,
+              "ESP32_BACK": 5, "ESP32_ANT_KEEPOUT": 1, "LED_BACK_REVERSE": 2, "TAB_KEEPOUT": 6,
               "NOTES": 7}
     for n, c in layers.items():
         doc.layers.add(n, color=c)
@@ -514,8 +515,11 @@ def export_pcb_dxf(path):
     rect(cx - ANT_SIZE / 2 - 1, Y(S_ANT_BOT + 1), cx + ANT_SIZE / 2 + 1, Y(S_ANT_TOP),
          "FERRITE_BACK")
     for sx in (-1, 1):
-        rect(cx + sx * LED_X - 1, Y(S_ANT_BOT + LED_S_BELOW_ANT) - 1,
-             cx + sx * LED_X + 1, Y(S_ANT_BOT + LED_S_BELOW_ANT) + 1, "LED_FRONT")
+        # LED は裏面にリバースマウント（基板の穴を通して表側へ光る）
+        rect(cx + sx * LED_X - 1.6, Y(S_ANT_BOT + LED_S_BELOW_ANT) - 0.8,
+             cx + sx * LED_X + 1.6, Y(S_ANT_BOT + LED_S_BELOW_ANT) + 0.8, "LED_BACK_REVERSE")
+        msp.add_circle((cx + sx * LED_X, Y(S_ANT_BOT + LED_S_BELOW_ANT)), LED_HOLE_D / 2,
+                       dxfattribs={"layer": "Edge.Cuts"})
         rect(cx + sx * TAB_X - TAB_W / 2 - 0.5, L - 1.5, cx + sx * TAB_X + TAB_W / 2 + 0.5, L,
              "TAB_KEEPOUT")
         rect(cx + sx * TAB_X_BOT - TAB_W / 2 - 0.5, 0, cx + sx * TAB_X_BOT + TAB_W / 2 + 0.5, 1.5,
@@ -531,11 +535,12 @@ def export_pcb_dxf(path):
     rect(ex0 - 1, 0, ex0 + ESP_W + 1, ESP_ANT_L, "ESP32_ANT_KEEPOUT")
     notes = [
         f"SINGLE BOARD {W:.1f} x {L:.1f} x {PCB_T} mm on 18 deg slope. Front view (outside), origin = bottom-left.",
-        f"FRONT: NFC antenna {ANT_SIZE:.0f} sq + WS2812B-2020 x2 only (max {PCB_FRONT_GAP - 0.3:.1f} mm).",
-        f"BACK: ferrite {FERRITE_T} mm over antenna; below antenna (ANT_BACK_PARTS, max {ANT_BACK_MAX} mm):",
+        "SINGLE-SIDED ASSEMBLY: all parts on BACK (wall side). FRONT = copper (NFC antenna) + silk only.",
+        f"BACK: ferrite {FERRITE_T} mm over antenna (no parts); parts only in ANT_BACK_PARTS (max {ANT_BACK_MAX} mm):",
         "   PN7161 + matching near antenna, ESP32-S3-MINI-1 at bottom centre (antenna end at bottom edge),",
-        "   regulator, JST-PH (battery / speaker / tamper). No copper under ESP32 antenna (ESP32_ANT_KEEPOUT).",
-        "Snap tabs grip 0.9 mm of top and bottom edges (TAB_KEEPOUT). No holes, no metal fixings.",
+        "   buck-boost 3.3 V, I2S amp MAX98357A + speaker pads, battery pads, program pads. No copper under ESP32 antenna (ESP32_ANT_KEEPOUT).",
+        f"LEDs: reverse-mount on BACK over {LED_HOLE_D} mm holes (Edge.Cuts circles), light exits through the front.",
+        "Snap tabs grip 0.9 mm of top and bottom edges (TAB_KEEPOUT). No metal fixings.",
     ]
     for i, t in enumerate(notes):
         msp.add_text(t, height=1.5, dxfattribs={"layer": "NOTES"}).set_placement((0, -4 - 2.5 * i))
