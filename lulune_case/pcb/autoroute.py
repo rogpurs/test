@@ -577,7 +577,14 @@ def main():
         return any(r.plabel[p.m_Uuid.AsString()].split(".")[0] in nfc_refs for p in r.pads[n])
     first = [n for n in nets if n != "GND" and is_nfc(n)]
     rest = [n for n in nets if n != "GND" and n not in first]
-    order = sorted(first, key=lambda n: net_len(r, n)) + sorted(rest, key=lambda n: net_len(r, n)) + ["GND"]
+    def u3pin(n):
+        ks = [int(r.plabel[p.m_Uuid.AsString()].split(".")[1]) for p in r.pads[n]
+              if r.plabel[p.m_Uuid.AsString()].startswith("U3.") and r.plabel[p.m_Uuid.AsString()].split(".")[1].isdigit()]
+        return min(ks) if ks else 999
+    u3 = sorted([n for n in first if u3pin(n) < 999], key=lambda n: (-(11 <= u3pin(n) <= 30), u3pin(n)))
+    first = [n for n in first if n not in u3]
+    order = u3 + sorted(first, key=lambda n: net_len(r, n)) + sorted(rest, key=lambda n: net_len(r, n)) + ["GND"]
+    print("order", order[:20], flush=True)
     failed = r.run(order)
     best = (len(failed), list(r.new_tracks), list(r.new_vias), list(failed))
     # つながらなかったネットを先頭にして、邪魔をしたネットを外してやり直す（数回）
