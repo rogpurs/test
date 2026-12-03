@@ -1,0 +1,37 @@
+"""発注・取り込み用のファイルをまとめる：KiCad プロジェクト一式（EasyEDA Pro に取り込む）・BOM・CPL"""
+import csv, os, sys, zipfile, collections, shutil
+import pcbnew
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import design as D
+HERE=os.path.dirname(os.path.abspath(__file__)); OUT=os.path.join(HERE,"out"); REL=os.path.join(HERE,"release")
+os.makedirs(REL,exist_ok=True)
+src=os.path.join(OUT,"lulune_board.kicad_pcb") if os.path.exists(os.path.join(OUT,"lulune_board.kicad_pcb")) else os.path.join(OUT,"lulune_board_placed.kicad_pcb")
+b=pcbnew.LoadBoard(src)
+pcb=os.path.join(REL,"lulune_board.kicad_pcb"); b.Save(pcb)
+shutil.copy(os.path.join(OUT,"lulune_board.kicad_sch"),os.path.join(REL,"lulune_board.kicad_sch"))
+pro=os.path.join(REL,"lulune_board.kicad_pro")
+if not os.path.exists(pro): shutil.copy(os.path.join(OUT,"lulune_board_placed.kicad_pro"),pro)
+# BOM（JLCPCB 形式）
+groups=collections.OrderedDict()
+for p in D.P:
+    if p["dnp"]: continue
+    key=(p["value"],p["fp"].split(":")[1],p["lcsc"],p.get("note",""))
+    groups.setdefault(key,[]).append(p["ref"])
+with open(os.path.join(REL,"lulune_board_BOM.csv"),"w",newline="",encoding="utf-8") as f:
+    w=csv.writer(f); w.writerow(["Comment","Designator","Footprint","LCSC Part #","Qty","Note"])
+    for (val,fp,lc,note),refs in groups.items():
+        w.writerow([val,",".join(refs),fp,lc,len(refs),note])
+# CPL（基板の左下が原点、裏面実装）
+H=D.BOARD_H
+with open(os.path.join(REL,"lulune_board_CPL.csv"),"w",newline="",encoding="utf-8") as f:
+    w=csv.writer(f); w.writerow(["Designator","Mid X","Mid Y","Layer","Rotation"])
+    for fp in b.GetFootprints():
+        if fp.GetReference().startswith("J"): continue
+        pos=fp.GetPosition()
+        x=pcbnew.ToMM(pos.x)-100; y=H-(pcbnew.ToMM(pos.y)-100)
+        w.writerow([fp.GetReference(),f"{x:.3f}mm",f"{y:.3f}mm","Bottom" if fp.IsFlipped() else "Top",f"{fp.GetOrientationDegrees()%360:.1f}"])
+z=os.path.join(REL,"lulune_board_kicad.zip")
+with zipfile.ZipFile(z,"w",zipfile.ZIP_DEFLATED) as zf:
+    for n in ("lulune_board.kicad_pro","lulune_board.kicad_sch","lulune_board.kicad_pcb"):
+        zf.write(os.path.join(REL,n),"lulune_board/"+n)
+print("ok",z, "BOM lines",len(groups))
