@@ -182,20 +182,31 @@ R("R12", "10k", "NFC_DWL", "GND", (36.8, 4.6), 0, L_10K)
 
 # ---- アンテナ整合（差動・対称）。TX → EMC フィルタ(L0, C0) → 直列 C1 → 並列 C2 → ダンピング R → コイル
 # 値はコイル 1.0µH・目標 20Ω の計算値。実機で VNA を当てて C1b / C2b で微調整する
-for side, (tx, rx, b) in {"1": ("TX1", "RXN", 44.1), "2": ("TX2", "RXP", 39.0)}.items():
+# 並べ方：EMC 側の足を縦 1 列（x=e）、MATCH 側の足をその右の縦 1 列（x=m）にそろえ、縦線 1 本ずつでつながるようにする
+#   段 0: L0（TX → EMC）
+#   段 1: C0（EMC-GND、左）  C2a（MATCH-GND、右）
+#   段 2: C1a（EMC-MATCH）   段 3: C1b（EMC-MATCH、調整用）
+#   段 4: Rrx（EMC→RXA、左） C2b（MATCH-GND、右、調整用）
+#   段 5: Crx（RXA→RX、左）  段 6: Rd（MATCH→ANT、0603）
+for side, (tx, rx, e) in {"1": ("TX1", "RXN", 46.0), "2": ("TX2", "RXP", 41.0)}.items():
     emc, mt, an = f"EMC{side}", f"MATCH{side}", f"ANT{side}"
     s = 1 if side == "1" else 2
-    cl, cr, cc = b + 1.15, b + 3.35, b + 2.25
+    m = e + 0.96
+    y0, y1, y2, y3, y4, y5, y6 = 19.0, 20.2, 21.2, 22.2, 23.2, 24.2, 25.6
+    if s == 1:   # TX1 は U3 の右側から上がってくるので、L0 の TX 側を左に
+        lpos, lrot = (e - 0.79, y0), 180
+    else:
+        lpos, lrot = (e + 0.79, y0), 0
     part(f"L{1 + s}", "160nH", "Inductor_SMD:L_0603_1608Metric", "C437367",
-         {"1": tx, "2": emc}, (cc, 19.0), 180 if s == 1 else 0, "L", note="LQW18CNR16J00D (1A)")
-    C(f"C{23 + s}", "330pF", emc, "GND", (cl, 20.6), 0, note="C0G ±2%")
-    C(f"C{25 + s}", "68pF", emc, mt, (cr, 20.6), 0, note="C0G ±2%")
-    C(f"C{27 + s}", "10pF", emc, mt, (cl, 22.0), 0, L_10P, note="C0G 調整用")
-    C(f"C{29 + s}", "180pF", mt, "GND", (cr, 22.0), 0, note="C0G ±2%")
-    C(f"C{31 + s}", "10pF", mt, "GND", (cl, 23.4), 0, L_10P, note="C0G 調整用")
-    R(f"R{14 + s}", "2.2k", emc, f"RXA{side}", (cr, 23.4), 0, L_2K2)
-    C(f"C{33 + s}", "1nF", f"RXA{side}", rx, (cr, 24.8), 0, L_1N)
-    R(f"R{12 + s}", "1.5", mt, an, (cc, 26.8), 0, "", R0603)
+         {"1": tx, "2": emc}, lpos, lrot, "L", note="LQW18CNR16J00D (1A)")
+    C(f"C{23 + s}", "330pF", emc, "GND", (e - 0.48, y1), 0, note="C0G ±2%")
+    C(f"C{29 + s}", "180pF", mt, "GND", (m + 0.48, y1), 180, note="C0G ±2%")
+    C(f"C{25 + s}", "68pF", emc, mt, (e + 0.48, y2), 180, note="C0G ±2%")
+    C(f"C{27 + s}", "10pF", emc, mt, (e + 0.48, y3), 180, L_10P, note="C0G 調整用")
+    R(f"R{14 + s}", "2.2k", emc, f"RXA{side}", (e - 0.51, y4), 0, L_2K2)
+    C(f"C{31 + s}", "10pF", mt, "GND", (m + 0.48, y4), 180, L_10P, note="C0G 調整用")
+    C(f"C{33 + s}", "1nF", f"RXA{side}", rx, (e - 1.50, y5), 0, L_1N)
+    R(f"R{12 + s}", "1.5", mt, an, (m - 0.83, y6), 0, "", R0603)
 
 # 給電点（コイルの両端）を部品として扱わず、配線で直接つなぐ（ANT1=外側 / ANT2=内側）
 ANT_NETS = ("ANT2", "ANT1")    # (外側の端=FEED_A, 内側の端=FEED_B)

@@ -286,6 +286,20 @@ def place():
     gnd = get_net(board, "GND")
     gnd_zone(board, pcbnew.F_Cu, gnd)
     gnd_zone(board, pcbnew.B_Cu, gnd)
+    # アンテナ整合の縦の列（EMC / MATCH / RXA）は先に配線しておく（同じ x に並んだパッドを縦線でつなぐ）
+    for net in ("EMC1", "MATCH1", "EMC2", "MATCH2", "RXA1", "RXA2"):
+        pads = [p for f in board.GetFootprints() for p in f.Pads() if p.GetNetname() == net]
+        pads.sort(key=lambda p: p.GetPosition().y)
+        for p, q in zip(pads, pads[1:]):
+            if abs(p.GetPosition().x - q.GetPosition().x) < mm(0.02):
+                t = pcbnew.PCB_TRACK(board)
+                t.SetStart(p.GetPosition())
+                t.SetEnd(q.GetPosition())
+                t.SetWidth(mm(0.3))
+                t.SetLayer(pcbnew.B_Cu)
+                t.SetNet(p.GetNet())
+                t.SetLocked(True)
+                board.Add(t)
     # 裏返した QFN の放熱パッドから表の GND ベタへビア（U3: 3×3、U4: 1）
     for ref, num, n, pitch in (("U3", "41", 3, 1.2), ("U4", "17", 1, 0)):
         fp = board.FindFootprintByReference(ref)
