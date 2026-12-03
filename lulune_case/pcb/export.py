@@ -33,5 +33,5 @@ with open(os.path.join(REL,"lulune_board_CPL.csv"),"w",newline="",encoding="utf-
 z=os.path.join(REL,"lulune_board_v4.zip")
 with zipfile.ZipFile(z,"w",zipfile.ZIP_DEFLATED) as zf:
     for n in ("lulune_board.kicad_pro","lulune_board.kicad_sch","lulune_board.kicad_pcb"):
-        zf.write(os.path.join(REL,n),"lulune_board/"+n)
+        zf.write(os.path.join(REL,n),n)
 print("ok",z, "BOM lines",len(groups))
