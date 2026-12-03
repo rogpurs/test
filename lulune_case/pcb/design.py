@@ -158,22 +158,22 @@ pn_names = {"1": "I2C_ADR0", "2": "DWL_REQ", "3": "I2C_ADR1", "4": "VSS(PAD)", "
 part("U3", "PN7161A1HN/C100Y", "Package_DFN_QFN:HVQFN-40-1EP_6x6mm_P0.5mm_EP4.1x4.1mm", "C3303785",
      pn, (41.5, 10.0), 180, [(k, v) for k, v in pn_names.items()])
 part("Y1", "27.12MHz", "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm", "C29975",
-     {"1": "XTAL1", "2": "GND", "3": "XTAL2", "4": "GND"}, (46.0, 4.2), 90,
+     {"1": "XTAL1", "2": "GND", "3": "XTAL2", "4": "GND"}, (45.6, 3.4), 90,
      [("1", "1"), ("3", "2"), ("2", "GND"), ("4", "GND")], note="X32252712MMB4SI CL=10pF ±10ppm")
-C("C11", "10pF", "XTAL1", "GND", (47.75, 7.6), 90, L_10P)
-C("C12", "10pF", "XTAL2", "GND", (46.0, 1.6), 0, L_10P)
+C("C11", "10pF", "XTAL1", "GND", (42.6, 4.6), 0, L_10P)
+C("C12", "10pF", "XTAL2", "GND", (42.6, 2.4), 0, L_10P)
 # 電源のパスコン（NXP 参考回路どおり）
-C("C13", "10uF", "VBAT", "GND", (46.65, 11.15), 0, L_10U_0603, C0603)      # VBAT / VBAT2
-C("C14", "100nF", "VBAT", "GND", (46.2, 8.75), 0, L_100N)
-C("C15", "10uF", "VBAT", "GND", (43.1, 15.6), 90, L_10U_0603, C0603)     # VDD(UP)
-C("C16", "100nF", "VBAT", "GND", (39.3, 15.1), 90, L_100N)
-C("C17", "10uF", "TVDD", "GND", (44.8, 15.6), 90, L_10U_0603, C0603)      # VDD(TX)
-C("C18", "100nF", "TVDD", "GND", (40.5, 15.1), 90, L_100N)
-C("C19", "10uF", "VDDD", "GND", (46.65, 12.7), 0, L_10U_0603, C0603)       # VDD / VDD(A) / VDD(D)
-C("C20", "100nF", "VDDD", "GND", (46.2, 9.75), 0, L_100N)
+C("C13", "10uF", "VBAT", "GND", (38.45, 21.0), 90, L_10U_0603, C0603)      # VBAT / VBAT2
+C("C14", "100nF", "VBAT", "GND", (46.2, 8.75), 180, L_100N)
+C("C15", "10uF", "VBAT", "GND", (38.6, 17.9), 90, L_10U_0603, C0603)     # VDD(UP)
+C("C16", "100nF", "VBAT", "GND", (39.3, 15.4), 90, L_100N)
+C("C17", "10uF", "TVDD", "GND", (46.65, 12.75), 180, L_10U_0603, C0603)      # VDD(TX)
+C("C18", "100nF", "TVDD", "GND", (40.3, 15.4), 90, L_100N)
+C("C19", "10uF", "VDDD", "GND", (46.65, 10.95), 180, L_10U_0603, C0603)       # VDD / VDD(A) / VDD(D)
+C("C20", "100nF", "VDDD", "GND", (46.2, 9.75), 180, L_100N)
 C("C21", "1uF", "+3V3", "GND", (39.4, 4.6), 0, L_1U)                     # VDD(PAD)
 C("C22", "100nF", "+3V3", "GND", (39.4, 5.6), 0, L_100N)
-C("C23", "100nF", "VMID", "GND", (41.7, 15.1), 90, L_100N)               # VDD(VMID)
+C("C23", "100nF", "VMID", "GND", (43.0, 15.4), 90, L_100N)               # VDD(VMID)
 # 制御線
 R("R9", "4.7k", "+3V3", "I2C_SDA", (36.8, 3.6), 0, L_4K7)
 R("R10", "4.7k", "+3V3", "I2C_SCL", (36.8, 2.6), 0, L_4K7)
@@ -187,7 +187,7 @@ for side, (tx, rx, b) in {"1": ("TX1", "RXN", 44.1), "2": ("TX2", "RXP", 39.0)}.
     s = 1 if side == "1" else 2
     cl, cr, cc = b + 1.15, b + 3.35, b + 2.25
     part(f"L{1 + s}", "160nH", "Inductor_SMD:L_0603_1608Metric", "C437367",
-         {"1": tx, "2": emc}, (cc, 19.0), 0, "L", note="LQW18CNR16J00D (1A)")
+         {"1": tx, "2": emc}, (cc, 19.0), 180 if s == 1 else 0, "L", note="LQW18CNR16J00D (1A)")
     C(f"C{23 + s}", "330pF", emc, "GND", (cl, 20.6), 0, note="C0G ±2%")
     C(f"C{25 + s}", "68pF", emc, mt, (cr, 20.6), 0, note="C0G ±2%")
     C(f"C{27 + s}", "10pF", emc, mt, (cl, 22.0), 0, L_10P, note="C0G 調整用")

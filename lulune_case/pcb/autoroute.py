@@ -24,7 +24,7 @@ OUT = os.path.join(HERE, "out")
 
 G = 0.05                      # 格子 [mm]
 CLR = 0.15                    # 間隔
-MARGIN = 0.03                 # 格子の誤差分の余裕
+MARGIN = 0.01                 # 格子の誤差分の余裕
 EDGE = 0.3                    # 基板の縁からの距離
 W_SIG, W_PWR = 0.2, 0.4
 VIA_D, VIA_DRILL = 0.6, 0.3
@@ -450,6 +450,26 @@ class Router:
                 path = self.astar(net, w, tree, pcells[k], free, vfree, box)
                 if path:
                     break
+            if not path and w > W_SIG:
+                wn = W_SIG
+                free2, vfree2 = self.free_map(net, wn)
+                for mg in (2.0, 6.0, 100.0):
+                    sj = np.argwhere(tree.any(axis=0))
+                    dj = np.argwhere(pcells[k].any(axis=0))
+                    allp = np.vstack([sj, dj])
+                    m = int(mg / G)
+                    box = (max(0, allp[:, 0].min() - m), min(NY, allp[:, 0].max() + m + 1),
+                           max(0, allp[:, 1].min() - m), min(NX, allp[:, 1].max() + m + 1))
+                    path = self.astar(net, wn, tree, pcells[k], free2, vfree2, box)
+                    if path:
+                        self.commit(net, wn, path)
+                        for li, j, i in path:
+                            tree[li, j, i] = True
+                        tree |= pcells[k]
+                        free, vfree = self.free_map(net, w)
+                        break
+                if path:
+                    continue
             if not path:
                 fails += 1
                 self.failed.append((net, self.plabel[pads[k].m_Uuid.AsString()]))
@@ -507,10 +527,16 @@ def main():
     r.load()
     nets = [n for n in r.pads if len(r.pads[n]) + len(r.track_list(n)) >= 2 and n]
     # 順番：GND 以外を短い順 → GND（ベタでもつながるので最後）
-    order = sorted([n for n in nets if n != "GND"], key=lambda n: net_len(r, n)) + ["GND"]
+    nfc = [n for n in nets if any(p.GetParentFootprint() is not None and False for p in [])]
+    nfc_refs = {"U3", "Y1"} | {f"C{i}" for i in range(11, 36)} | {"L2", "L3"} | {f"R{i}" for i in range(9, 17)}
+    def is_nfc(n):
+        return any(r.plabel[p.m_Uuid.AsString()].split(".")[0] in nfc_refs for p in r.pads[n])
+    first = [n for n in nets if n != "GND" and is_nfc(n)]
+    rest = [n for n in nets if n != "GND" and n not in first]
+    order = sorted(first, key=lambda n: net_len(r, n)) + sorted(rest, key=lambda n: net_len(r, n)) + ["GND"]
     failed = r.run(order)
     # つながらなかったネットを先頭にして、邪魔をしたネットを外してやり直す（数回）
-    for it in range(6):
+    for it in range(3):
         if not failed:
             break
         bad = list(dict.fromkeys(n for n, _ in failed))

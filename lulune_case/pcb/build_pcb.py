@@ -286,6 +286,23 @@ def place():
     gnd = get_net(board, "GND")
     gnd_zone(board, pcbnew.F_Cu, gnd)
     gnd_zone(board, pcbnew.B_Cu, gnd)
+    # 裏返した QFN の放熱パッドから表の GND ベタへビア（U3: 3×3、U4: 1）
+    for ref, num, n, pitch in (("U3", "41", 3, 1.2), ("U4", "17", 1, 0)):
+        fp = board.FindFootprintByReference(ref)
+        for pad in fp.Pads():
+            if pad.GetNumber() == num and pad.GetSize().x > pcbnew.FromMM(1.0):
+                c = pad.GetPosition()
+                for i in range(n):
+                    for j in range(n):
+                        v = pcbnew.PCB_VIA(board)
+                        v.SetPosition(pcbnew.VECTOR2I(c.x + mm((i - (n - 1) / 2) * pitch),
+                                                      c.y + mm((j - (n - 1) / 2) * pitch)))
+                        v.SetWidth(mm(0.6))
+                        v.SetDrill(mm(0.3))
+                        v.SetNet(gnd)
+                        v.SetLocked(True)
+                        board.Add(v)
+                break
     # 太いネット
     pw = board.GetDesignSettings().m_NetSettings.m_NetClasses["Power"]
     for n in D.POWER_NETS:
