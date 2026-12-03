@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lulune ケース 3Dビュー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Space+Grotesk:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 製品の検図。静かで正確、ブランドの2色だけ。
+   IDEA: 工房の作業台に置いた実物を、手に取って回す・割る・ばらす。
+   PICTURE: 画面の大半を占める3Dモデル。右に操作盤。
+   COLOUR/TYPE: Charcoal Moss #1F2421 の枠、Champagne Bronze #A68A64 の差し色、作業台は温かい灰。Zen Kaku Gothic New + Space Grotesk の数字。
+   LAYOUT: 上に細い見出し帯、本体=キャンバス+操作盤。600px未満は縦積み。 */
+:root{color-scheme:light dark;--moss:#1F2421;--bronze:#A68A64;--bg:light-dark(#f4f2ee,#14181a);--ink:light-dark(#1F2421,#ece8e1);--mute:light-dark(#5f6862,#a3aaa5);--line:light-dark(#d9d4ca,#2c3431);--panel:light-dark(#ffffff,#1b2022)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--moss);color:#ece8e1;padding:14px max(3vw,16px);display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline}
+h1{font-size:clamp(20px,2.4vw,28px);line-height:1.1;margin:0;font-weight:700}
+.specs{display:flex;flex-wrap:wrap;gap:4px 18px;color:#c9c2b6;font-size:13px}
+.specs b{font:500 15px "Space Grotesk",sans-serif;color:var(--bronze);margin-right:3px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;min-height:calc(100vh - 60px)}
+.stage{position:relative;min-height:520px;background:radial-gradient(120% 90% at 40% 30%,#f2efe9,#d8d3c9)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#msg{position:absolute;inset:0;display:grid;place-items:center;color:#4a524d;font-size:15px;pointer-events:none}
+.hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:#4a524d;background:#f4f2eecc;padding:3px 8px;border-radius:6px}
+.views{position:absolute;right:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:70%}
+.views button{background:#f4f2eee6;color:#1F2421;border:1px solid #c9c2b6}
+aside{background:var(--panel);border-left:1px solid var(--line);padding:16px 18px 24px;display:flex;flex-direction:column;gap:18px;overflow-y:auto;max-height:calc(100vh - 60px);position:sticky;top:0}
+h2{font-size:13px;font-weight:700;margin:0 0 8px;color:var(--mute)}
+button{font:inherit;font-size:14px;min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--bronze);outline-offset:2px}
+button.on{background:var(--moss);color:#f4f2ee;border-color:var(--moss)}
+:root[data-theme=dark] button.on{background:var(--bronze);color:#14181a;border-color:var(--bronze)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) button.on{background:var(--bronze);color:#14181a;border-color:var(--bronze)}}
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.presets button{text-align:left}
+label.row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;font-size:14px;margin-bottom:10px}
+label.row input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--bronze);height:28px}
+output{font:500 14px "Space Grotesk",sans-serif;color:var(--bronze);white-space:nowrap}
+.parts{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}
+.parts label{display:flex;align-items:center;gap:8px;min-height:36px;font-size:14px;cursor:pointer}
+.parts input{width:18px;height:18px;accent-color:var(--bronze)}
+.sw{width:12px;height:12px;border-radius:3px;flex:none;border:1px solid #0003}
+.note{font-size:13px;color:var(--mute);margin:0}
+#cap{font-size:14px;margin:0;min-height:3em}
+@media(max-width:820px){main{grid-template-columns:1fr}.stage{min-height:62vh}aside{border-left:0;border-top:1px solid var(--line);max-height:none;position:static}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Lulune 屋外NFCリーダー ケース</h1>
+  <div class="specs">
+    <span><b>62×134</b>mm 本体</span><span><b>18 / 56</b>mm 奥行（上 / 下）</span>
+    <span><b>12.0</b>mm アンテナ〜金属</span><span><b>86</b>% VHB面積</span><span><b>0</b> 干渉</span>
+  </div>
+</header>
+<main>
+  <div class="stage" id="stage">
+    <canvas id="cv" aria-label="ケースの3Dモデル"></canvas>
+    <div id="msg">モデルを読み込み中…</div>
+    <div class="views" id="views"></div>
+    <div class="hint">ドラッグで回転・ホイール/ピンチで拡大・右ドラッグで移動</div>
+  </div>
+  <aside>
+    <section>
+      <h2>見たいもの</h2>
+      <div class="presets" id="presets"></div>
+      <p id="cap"></p>
+    </section>
+    <section>
+      <h2>操作</h2>
+      <label class="row">分解 <output id="oExp">0%</output><input id="exp" type="range" min="0" max="1" step="0.01" value="0"></label>
+      <label class="row">断面（左右の位置 X） <output id="oCut">切らない</output><input id="cut" type="range" min="-33" max="33" step="0.5" value="33"></label>
+      <label class="row">取り付けの傾き <output id="oTilt">0°</output><input id="tilt" type="range" min="0" max="10" step="0.1" value="0"></label>
+      <label class="row">持ち上げ <output id="oLift">0 mm</output><input id="lift" type="range" min="0" max="8" step="0.1" value="0"></label>
+      <label class="row">本体の透け <output id="oOp">0%</output><input id="op" type="range" min="0" max="0.85" step="0.05" value="0"></label>
+      <button id="play" style="width:100%">▶ 取り付けの動きを再生</button>
+    </section>
+    <section>
+      <h2>部品</h2>
+      <div class="parts" id="parts"></div>
+    </section>
+    <p class="note">寸法はすべて mm。PCB・電池ボックス・スイッチは仮寸法の参考形状です。電池ボックスの寸法と設置スペースが決まったら更新します。</p>
+  </aside>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="meshes.js"></script>
+<script>
+{
+const PARTS=[
+ {k:'base',n:'台座',c:'#4c5752',r:.75},
+ {k:'body',n:'本体',c:'#2a312d',r:.6,edges:true,move:'body'},
+ {k:'sticker',n:'ステッカー',c:'#A68A64',r:.45,move:'body'},
+ {k:'led',n:'LEDスリット',c:'#ffd59a',r:.3,emi:'#e0a45a',move:'body'},
+ {k:'pcb',n:'PCB',c:'#2e7d4f',r:.5,move:'pcb'},
+ {k:'ferrite',n:'フェライト',c:'#6b6b6b',r:.9,move:'pcb'},
+ {k:'battery',n:'電池ボックス',c:'#b89a6f',r:.7,move:'bat'},
+ {k:'switch',n:'検知スイッチ',c:'#3355cc',r:.5,move:'sw'},
+ {k:'pin',n:'押し棒',c:'#d23c3c',r:.5,move:'pin'},
+ {k:'metal',n:'郵便受け面',c:'#b9bdc1',r:.35,op:.45},
+];
+const EXP={body:120,pcb:78,bat:40,sw:28,pin:20};
+const msg=document.getElementById('msg'),cv=document.getElementById('cv'),stage=document.getElementById('stage');
+let M=null;
+if(!window.THREE){msg.textContent='3D表示のライブラリを読み込めませんでした。ページを再読み込みしてください。'}
+else start();
+
+function parseSTL(buf){
+  const dv=new DataView(buf),n=dv.getUint32(80,true),pos=new Float32Array(n*9),nor=new Float32Array(n*9);
+  for(let i=0;i<n;i++){const o=84+i*50;const nx=dv.getFloat32(o,true),ny=dv.getFloat32(o+4,true),nz=dv.getFloat32(o+8,true);
+    for(let j=0;j<9;j++)pos[i*9+j]=dv.getFloat32(o+12+j*4,true);
+    for(let j=0;j<3;j++){nor[i*9+j*3]=nx;nor[i*9+j*3+1]=ny;nor[i*9+j*3+2]=nz}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));return g}
+
+async function start(){
+  const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.localClippingEnabled=true;
+  const scene=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(28,1,1,3000);
+  const ctl=new THREE.OrbitControls(cam,cv);ctl.enableDamping=true;ctl.dampingFactor=.12;
+  scene.add(new THREE.HemisphereLight(0xffffff,0x8a8070,.75));
+  const d1=new THREE.DirectionalLight(0xffffff,.75);d1.position.set(250,300,-350);scene.add(d1);
+  const d2=new THREE.DirectionalLight(0xfff1dd,.35);d2.position.set(-300,120,200);scene.add(d2);
+  const root=new THREE.Group();root.rotation.x=-Math.PI/2;scene.add(root); // モデルはZ上 → 画面はY上
+  const clip=new THREE.Plane(new THREE.Vector3(-1,0,0),33);
+
+  const meta=window.LULUNE_META||{pivotY:3,pivotZ:131,lift:6,vhb:1.1};
+  const MS=window.LULUNE_MESHES;
+  if(!MS){msg.textContent='モデルデータを読み込めませんでした。ページを再読み込みしてください。';return}
+  const objs={};
+  for(const p of PARTS){if(p.k==='metal')continue;
+    const bin=atob(MS[p.k]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    objs[p.k]=parseSTL(u.buffer)}
+  objs.metal=new THREE.BoxGeometry(110,1,175).translate(0,-meta.vhb-.5,62);
+
+  const items={};
+  for(const p of PARTS){
+    const mat=new THREE.MeshStandardMaterial({color:p.c,roughness:p.r,metalness:p.k==='metal'?.6:0,side:THREE.DoubleSide,
+      clippingPlanes:[clip],transparent:!!p.op,opacity:p.op||1,emissive:p.emi||0x000000,emissiveIntensity:p.emi?.6:0});
+    const mesh=new THREE.Mesh(objs[p.k],mat);
+    const wrap=new THREE.Group();wrap.add(mesh);root.add(wrap);
+    if(p.edges){const e=new THREE.LineSegments(new THREE.EdgesGeometry(objs[p.k],28),new THREE.LineBasicMaterial({color:0x6d7872,clippingPlanes:[clip],transparent:true,opacity:.7}));mesh.add(e);items[p.k+'_e']=e}
+    items[p.k]={p,mesh,wrap,mat};
+  }
+  msg.textContent='';
+
+  const st={exp:0,cut:33,tilt:0,lift:0,op:0};
+  function apply(){
+    const py=meta.pivotY,pz=meta.pivotZ,th=st.tilt*Math.PI/180;
+    for(const k in items){const it=items[k];if(!it.p||!it.p.move)continue;
+      it.wrap.position.set(0,py,pz+st.lift);it.wrap.rotation.x=th;
+      it.mesh.position.set(0,-py+EXP[it.p.move]*st.exp,-pz)}
+    clip.constant=st.cut;
+    const b=items.body.mat;b.transparent=st.op>0;b.opacity=1-st.op;b.depthWrite=st.op<.3;
+    document.getElementById('oExp').textContent=Math.round(st.exp*100)+'%';
+    document.getElementById('oCut').textContent=st.cut>=33?'切らない':'X = '+st.cut.toFixed(1)+' mm';
+    document.getElementById('oTilt').textContent=st.tilt.toFixed(1)+'°';
+    document.getElementById('oLift').textContent=st.lift.toFixed(1)+' mm';
+    document.getElementById('oOp').textContent=Math.round(st.op*100)+'%';
+    for(const id of ['exp','cut','tilt','lift','op'])document.getElementById(id).value=st[id];
+  }
+  for(const id of ['exp','cut','tilt','lift','op'])document.getElementById(id).addEventListener('input',e=>{st[id]=+e.target.value;stopAnim();apply()});
+
+  // 部品の表示切替
+  const pw=document.getElementById('parts');
+  pw.innerHTML=PARTS.map(p=>`<label><input type="checkbox" data-k="${p.k}" checked><span class="sw" style="background:${p.c}"></span>${p.n}</label>`).join('');
+  pw.addEventListener('change',e=>{const k=e.target.dataset.k;if(k)items[k].wrap.visible=e.target.checked});
+
+  // カメラ
+  const tgt=new THREE.Vector3(0,64,-22);
+  const VIEWS={'斜め':[230,160,-370],'正面':[0,90,-420],'横':[420,70,-22],'裏':[-170,110,260],'右斜め':[470,170,-60],'下':[110,-300,-160]};
+  function look(name,dist=1){const v=VIEWS[name];const t=tgt.clone();t.z-=60*st.exp;cam.position.set(v[0]*dist,v[1]*dist,v[2]*dist).add(t).sub(tgt);ctl.target.copy(t);ctl.update()}
+  document.getElementById('views').innerHTML=Object.keys(VIEWS).map(n=>`<button data-v="${n}">${n}</button>`).join('');
+  document.getElementById('views').addEventListener('click',e=>{const v=e.target.dataset.v;if(v)look(v)});
+
+  // プリセット
+  const PRE=[
+    {n:'外観',s:{exp:0,cut:33,tilt:0,lift:0,op:0},v:'斜め',c:'取り付けた状態。ブロンズの部分がステッカー、細い線がLEDスリット。'},
+    {n:'中央の断面',s:{exp:0,cut:0,tilt:0,lift:0,op:0},v:'横',c:'くさびの中。PCBは正面と平行で、上端がいちばん金属に近い（12.0mm）。電池はアンテナより下。'},
+    {n:'押し棒の断面',s:{exp:0,cut:18,tilt:0,lift:0,op:0},v:'横',c:'赤い押し棒が台座の穴を抜けて金属面に当たり、青いスイッチを押している。本体を外しても、台座ごとはがしても離れて検知する。'},
+    {n:'分解',s:{exp:1,cut:33,tilt:0,lift:0,op:0},v:'右斜め',c:'金属面 ← 台座 ← 押し棒・スイッチ・電池 ← PCB ← 本体。'},
+    {n:'中を透かす',s:{exp:0,cut:33,tilt:0,lift:0,op:.7},v:'斜め',c:'本体を透かして部品の位置を見る。'},
+    {n:'裏側',s:{exp:.55,cut:33,tilt:0,lift:0,op:0},v:'裏',hide:['metal','base'],c:'本体の裏（台座を隠して表示）。裏は全面開口で、台座がふたを兼ねる。外せば電池ボックスがすぐ出る。縁の溝にパッキン。'},
+  ];
+  const pr=document.getElementById('presets');
+  pr.innerHTML=PRE.map((p,i)=>`<button data-i="${i}">${p.n}</button>`).join('')+'<button data-i="m">取り付けの動き</button>';
+  function setVis(hide){for(const box of pw.querySelectorAll('input')){const on=!hide.includes(box.dataset.k);box.checked=on;items[box.dataset.k].wrap.visible=on}}
+  function preset(i){stopAnim();const p=PRE[i];Object.assign(st,p.s);apply();look(p.v);setVis(p.hide||[]);
+    document.getElementById('cap').textContent=p.c;[...pr.children].forEach(b=>b.classList.toggle('on',b.dataset.i==String(i)))}
+  pr.addEventListener('click',e=>{const i=e.target.dataset.i;if(i==='m')playMount();else if(i!==undefined)preset(+i)});
+
+  // 取り付けアニメーション：持ち上げて傾けた状態 → 下ろして掛ける → 下を押し込む
+  let anim=null;const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function stopAnim(){anim=null;document.getElementById('play').textContent='▶ 取り付けの動きを再生'}
+  function playMount(){
+    Object.assign(st,{exp:0,cut:0,op:0});look('横');setVis([]);[...pr.children].forEach(b=>b.classList.toggle('on',b.dataset.i==='m'));
+    if(reduce){st.tilt=8;st.lift=meta.lift;apply();document.getElementById('cap').textContent='① 下を約2cm手前に浮かせて上を掛け、② 下ろし、③ 下を押し込んで底からねじ1本。';return}
+    anim={t0:performance.now()};document.getElementById('play').textContent='■ 止める';
+  }
+  document.getElementById('play').addEventListener('click',()=>anim?stopAnim():playMount());
+  const cap=document.getElementById('cap');
+  function stepAnim(now){
+    const t=((now-anim.t0)/1000)%7;let tilt,lift,txt;
+    if(t<1){tilt=8;lift=meta.lift;txt='① 下を約2cm手前に浮かせ、上端を台座のフックの上へ'}
+    else if(t<2.6){const u=(t-1)/1.6;tilt=8;lift=meta.lift*(1-u);txt='② そのまま下ろして、上端を引っ掛ける'}
+    else if(t<4.6){const u=(t-2.6)/2;tilt=8*(1-u*u*(3-2*u));lift=0;txt='③ 下を壁側へ押し込む'}
+    else{tilt=0;lift=0;txt='④ 底からいたずら防止ねじ（T10）を1本。外すときは逆の順'}
+    st.tilt=tilt;st.lift=lift;cap.textContent=txt;apply();
+  }
+
+  function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+  new ResizeObserver(resize).observe(stage);resize();
+  preset(0);
+  renderer.setAnimationLoop(now=>{if(anim)stepAnim(now);ctl.update();renderer.render(scene,cam)});
+}
+}
+</script>
+</body>
+</html>

@@ -1,1 +1,3 @@
 __pycache__/
+viewer/*.stl
+viewer/meta.json
