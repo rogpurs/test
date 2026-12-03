@@ -74,7 +74,7 @@ def main():
     plt.rcParams["font.family"] = ["IPAGothic", "DejaVu Sans"]
     base = L.make_base()
     body = L.make_body()
-    pcb = L.make_pcb_ref().union(L.make_main_ref())
+    pcb = L.make_pcb_ref().union(L.make_antback_ref())
     bat = L.make_bat_ref()
     sw = L.make_sw_ref()
     pin = L.pin_in_assembly(L.make_pin(0.0))

@@ -489,7 +489,7 @@ $SKPOLY
   9
 $TDCREATE
  40
-2461378.3508912036
+2461378.362962963
   9
 $TDUCREATE
  40
@@ -497,7 +497,7 @@ $TDUCREATE
   9
 $TDUPDATE
  40
-2461378.3508912036
+2461378.362962963
   9
 $TDUUPDATE
  40
@@ -549,7 +549,7 @@ $SPLINESEGS
   9
 $HANDSEED
   5
-B7
+A9
   9
 $SURFTAB1
  70
@@ -929,11 +929,11 @@ $PSTYLEMODE
   9
 $FINGERPRINTGUID
   2
-{F44ADB37-879A-47AF-A2BD-2B59083A8659}
+{A037FDA6-BFDB-420A-ADCA-CE78E9F57664}
   9
 $VERSIONGUID
   2
-{844AB404-CE8D-4D71-8F68-6DA0073FE7E2}
+{FEFC0A66-C18C-4026-A97F-C3C47E51E670}
   9
 $EXTNAMES
 290
@@ -1323,9 +1323,9 @@ ISM
   0
 CLASS
   1
-ACDBPLACEHOLDER
+LAYOUT
   2
-AcDbPlaceHolder
+AcDbLayout
   3
 ObjectDBX Classes
  90
@@ -1339,9 +1339,9 @@ ObjectDBX Classes
   0
 CLASS
   1
-LAYOUT
+ACDBPLACEHOLDER
   2
-AcDbLayout
+AcDbPlaceHolder
   3
 ObjectDBX Classes
  90
@@ -2233,7 +2233,7 @@ LAYER
 100
 AcDbSymbolTable
  70
-14
+11
   0
 LAYER
   5
@@ -2319,54 +2319,6 @@ AcDbSymbolTableRecord
 100
 AcDbLayerTableRecord
   2
-HOLES_NPTH
- 70
-0
- 62
-1
-  6
-Continuous
-370
--3
-390
-13
-347
-21
-  0
-LAYER
-  5
-8C
-330
-1
-100
-AcDbSymbolTableRecord
-100
-AcDbLayerTableRecord
-  2
-POST_KEEPOUT
- 70
-0
- 62
-1
-  6
-Continuous
-370
--3
-390
-13
-347
-21
-  0
-LAYER
-  5
-8D
-330
-1
-100
-AcDbSymbolTableRecord
-100
-AcDbLayerTableRecord
-  2
 ANT_BACK_PARTS
  70
 0
@@ -2383,31 +2335,7 @@ Continuous
   0
 LAYER
   5
-8E
-330
-1
-100
-AcDbSymbolTableRecord
-100
-AcDbLayerTableRecord
-  2
-ESP32_FRONT
- 70
-0
- 62
-5
-  6
-Continuous
-370
--3
-390
-13
-347
-21
-  0
-LAYER
-  5
-8F
+8C
 330
 1
 100
@@ -2431,7 +2359,7 @@ Continuous
   0
 LAYER
   5
-90
+8D
 330
 1
 100
@@ -2455,7 +2383,7 @@ Continuous
   0
 LAYER
   5
-91
+8E
 330
 1
 100
@@ -2479,7 +2407,7 @@ Continuous
   0
 LAYER
   5
-92
+8F
 330
 1
 100
@@ -2503,7 +2431,7 @@ Continuous
   0
 LAYER
   5
-93
+90
 330
 1
 100
@@ -2527,7 +2455,7 @@ Continuous
   0
 LAYER
   5
-94
+91
 330
 1
 100
@@ -2551,7 +2479,7 @@ Continuous
   0
 LAYER
   5
-95
+92
 330
 1
 100
@@ -3373,7 +3301,7 @@ ACAD
   0
 APPID
   5
-B4
+A6
 330
 3
 100
@@ -3387,7 +3315,7 @@ HATCHBACKGROUNDCOLOR
   0
 APPID
   5
-B5
+A7
 330
 3
 100
@@ -5499,7 +5427,7 @@ ENTITIES
   0
 LWPOLYLINE
   5
-96
+93
 330
 17
 100
@@ -5529,23 +5457,23 @@ AcDbPolyline
  10
 49.0
  20
-53.5
+68.5
  42
 0.41421356237309503
  10
 47.0
  20
-55.5
+70.5
  10
 2.0
  20
-55.5
+70.5
  42
 0.41421356237309503
  10
 0.0
  20
-53.5
+68.5
  10
 0.0
  20
@@ -5555,7 +5483,7 @@ AcDbPolyline
   0
 LWPOLYLINE
   5
-97
+94
 330
 17
 100
@@ -5571,23 +5499,23 @@ AcDbPolyline
  10
 2.0
  20
-9.0
+24.0
  10
 47.0
  20
-9.0
+24.0
  10
 47.0
  20
-54.0
+69.0
  10
 2.0
  20
-54.0
+69.0
   0
 LWPOLYLINE
   5
-98
+95
 330
 17
 100
@@ -5603,19 +5531,115 @@ AcDbPolyline
  10
 1.0
  20
-8.0
+23.0
  10
 48.0
  20
-8.0
+23.0
  10
 48.0
  20
-54.0
+69.0
  10
 1.0
  20
-54.0
+69.0
+  0
+LWPOLYLINE
+  5
+96
+330
+17
+100
+AcDbEntity
+  8
+LED_FRONT
+100
+AcDbPolyline
+ 90
+4
+ 70
+1
+ 10
+11.5
+ 20
+18.5
+ 10
+13.5
+ 20
+18.5
+ 10
+13.5
+ 20
+20.5
+ 10
+11.5
+ 20
+20.5
+  0
+LWPOLYLINE
+  5
+97
+330
+17
+100
+AcDbEntity
+  8
+TAB_KEEPOUT
+100
+AcDbPolyline
+ 90
+4
+ 70
+1
+ 10
+0.0
+ 20
+69.0
+ 10
+6.0
+ 20
+69.0
+ 10
+6.0
+ 20
+70.5
+ 10
+0.0
+ 20
+70.5
+  0
+LWPOLYLINE
+  5
+98
+330
+17
+100
+AcDbEntity
+  8
+TAB_KEEPOUT
+100
+AcDbPolyline
+ 90
+4
+ 70
+1
+ 10
+4.5
+ 20
+0.0
+ 10
+10.5
+ 20
+0.0
+ 10
+10.5
+ 20
+1.5
+ 10
+4.5
+ 20
+1.5
   0
 LWPOLYLINE
   5
@@ -5633,21 +5657,21 @@ AcDbPolyline
  70
 1
  10
-11.5
+35.5
  20
-3.5
+18.5
  10
-13.5
+37.5
  20
-3.5
+18.5
  10
-13.5
+37.5
  20
-5.5
+20.5
  10
-11.5
+35.5
  20
-5.5
+20.5
   0
 LWPOLYLINE
   5
@@ -5665,121 +5689,25 @@ AcDbPolyline
  70
 1
  10
-0.0
+43.0
  20
-54.0
+69.0
  10
-6.0
+49.0
  20
-54.0
+69.0
  10
-6.0
+49.0
  20
-55.5
+70.5
  10
-0.0
+43.0
  20
-55.5
+70.5
   0
 LWPOLYLINE
   5
 9B
-330
-17
-100
-AcDbEntity
-  8
-TAB_KEEPOUT
-100
-AcDbPolyline
- 90
-4
- 70
-1
- 10
-4.5
- 20
-0.0
- 10
-10.5
- 20
-0.0
- 10
-10.5
- 20
-1.5
- 10
-4.5
- 20
-1.5
-  0
-LWPOLYLINE
-  5
-9C
-330
-17
-100
-AcDbEntity
-  8
-LED_FRONT
-100
-AcDbPolyline
- 90
-4
- 70
-1
- 10
-35.5
- 20
-3.5
- 10
-37.5
- 20
-3.5
- 10
-37.5
- 20
-5.5
- 10
-35.5
- 20
-5.5
-  0
-LWPOLYLINE
-  5
-9D
-330
-17
-100
-AcDbEntity
-  8
-TAB_KEEPOUT
-100
-AcDbPolyline
- 90
-4
- 70
-1
- 10
-43.0
- 20
-54.0
- 10
-49.0
- 20
-54.0
- 10
-49.0
- 20
-55.5
- 10
-43.0
- 20
-55.5
-  0
-LWPOLYLINE
-  5
-9E
 330
 17
 100
@@ -5811,7 +5739,7 @@ AcDbPolyline
   0
 TEXT
   5
-9F
+9C
 330
 17
 100
@@ -5823,17 +5751,17 @@ AcDbText
  10
 0.0
  20
-58.5
+73.5
  30
 0.0
  40
 2.0
   1
-ANTENNA BOARD (front)
+LULUNE BOARD (front view)
  11
 0.0
  21
-58.5
+73.5
  31
 0.0
 100
@@ -5841,7 +5769,7 @@ AcDbText
   0
 LWPOLYLINE
   5
-A0
+9D
 330
 17
 100
@@ -5865,237 +5793,21 @@ AcDbPolyline
  10
 48.0
  20
-8.0
+23.0
  10
 1.0
  20
-8.0
+23.0
   0
 LWPOLYLINE
   5
-A1
+9E
 330
 17
 100
 AcDbEntity
   8
-Edge.Cuts
-100
-AcDbPolyline
- 90
-8
- 70
-1
- 10
-66.0
- 20
-0.0
- 10
-111.0
- 20
-0.0
- 42
-0.41421356237309503
- 10
-113.0
- 20
-2.0
- 10
-113.0
- 20
-47.11954686116274
- 42
-0.41421356237309503
- 10
-111.0
- 20
-49.11954686116274
- 10
-66.0
- 20
-49.11954686116274
- 42
-0.41421356237309503
- 10
-64.0
- 20
-47.11954686116274
- 10
-64.0
- 20
-2.0
- 42
-0.41421356237309503
-  0
-CIRCLE
-  5
-A2
-330
-17
-100
-AcDbEntity
-  8
-HOLES_NPTH
-100
-AcDbCircle
- 10
-67.5
- 20
-3.5
- 30
-0.0
- 40
-1.2
-  0
-CIRCLE
-  5
-A3
-330
-17
-100
-AcDbEntity
-  8
-POST_KEEPOUT
-100
-AcDbCircle
- 10
-67.5
- 20
-3.5
- 30
-0.0
- 40
-3.1
-  0
-CIRCLE
-  5
-A4
-330
-17
-100
-AcDbEntity
-  8
-HOLES_NPTH
-100
-AcDbCircle
- 10
-67.5
- 20
-45.61954686116274
- 30
-0.0
- 40
-1.2
-  0
-CIRCLE
-  5
-A5
-330
-17
-100
-AcDbEntity
-  8
-POST_KEEPOUT
-100
-AcDbCircle
- 10
-67.5
- 20
-45.61954686116274
- 30
-0.0
- 40
-3.1
-  0
-CIRCLE
-  5
-A6
-330
-17
-100
-AcDbEntity
-  8
-HOLES_NPTH
-100
-AcDbCircle
- 10
-109.5
- 20
-3.5
- 30
-0.0
- 40
-1.2
-  0
-CIRCLE
-  5
-A7
-330
-17
-100
-AcDbEntity
-  8
-POST_KEEPOUT
-100
-AcDbCircle
- 10
-109.5
- 20
-3.5
- 30
-0.0
- 40
-3.1
-  0
-CIRCLE
-  5
-A8
-330
-17
-100
-AcDbEntity
-  8
-HOLES_NPTH
-100
-AcDbCircle
- 10
-109.5
- 20
-45.61954686116274
- 30
-0.0
- 40
-1.2
-  0
-CIRCLE
-  5
-A9
-330
-17
-100
-AcDbEntity
-  8
-POST_KEEPOUT
-100
-AcDbCircle
- 10
-109.5
- 20
-45.61954686116274
- 30
-0.0
- 40
-3.1
-  0
-LWPOLYLINE
-  5
-AA
-330
-17
-100
-AcDbEntity
-  8
-ESP32_FRONT
+ESP32_BACK
 100
 AcDbPolyline
  90
@@ -6103,25 +5815,25 @@ AcDbPolyline
  70
 1
  10
-79.5
+16.8
  20
-23.61954686116274
+0.0
  10
-97.5
+32.2
  20
-23.61954686116274
+0.0
  10
-97.5
+32.2
  20
-49.11954686116274
+20.5
  10
-79.5
+16.8
  20
-49.11954686116274
+20.5
   0
 LWPOLYLINE
   5
-AB
+9F
 330
 17
 100
@@ -6135,55 +5847,25 @@ AcDbPolyline
  70
 1
  10
-78.5
+15.8
  20
-42.81954686116274
+0.0
  10
-98.5
+33.2
  20
-42.81954686116274
+0.0
  10
-98.5
+33.2
  20
-49.11954686116274
+5.0
  10
-78.5
+15.8
  20
-49.11954686116274
+5.0
   0
 TEXT
   5
-AC
-330
-17
-100
-AcDbEntity
-  8
-NOTES
-100
-AcDbText
- 10
-64.0
- 20
-58.5
- 30
-0.0
- 40
-2.0
-  1
-MAIN BOARD (vertical, in front of battery)
- 11
-64.0
- 21
-58.5
- 31
-0.0
-100
-AcDbText
-  0
-TEXT
-  5
-AD
+A0
 330
 17
 100
@@ -6201,7 +5883,7 @@ AcDbText
  40
 1.5
   1
-ANTENNA BOARD 49.0 x 55.5 x 1.6 mm (on 18 deg slope): FRONT = NFC antenna + WS2812B-2020 x2 (max 0.9 mm)
+SINGLE BOARD 49.0 x 70.5 x 1.6 mm on 18 deg slope. Front view (outside), origin = bottom-left.
  11
 0.0
  21
@@ -6213,7 +5895,7 @@ AcDbText
   0
 TEXT
   5
-AE
+A1
 330
 17
 100
@@ -6231,7 +5913,7 @@ AcDbText
  40
 1.5
   1
-   BACK = ferrite 0.3 mm over antenna; PN7161 + matching in ANT_BACK_PARTS strip (max 1.5 mm).
+FRONT: NFC antenna 45 sq + WS2812B-2020 x2 only (max 0.9 mm).
  11
 0.0
  21
@@ -6243,7 +5925,7 @@ AcDbText
   0
 TEXT
   5
-AF
+A2
 330
 17
 100
@@ -6261,7 +5943,7 @@ AcDbText
  40
 1.5
   1
-   Snap tabs grip 0.9 mm of top and bottom edges (TAB_KEEPOUT). No holes.
+BACK: ferrite 0.3 mm over antenna; below antenna (ANT_BACK_PARTS, max 3.5 mm):
  11
 0.0
  21
@@ -6273,7 +5955,7 @@ AcDbText
   0
 TEXT
   5
-B0
+A3
 330
 17
 100
@@ -6291,7 +5973,7 @@ AcDbText
  40
 1.5
   1
-MAIN BOARD 49.0 x 49.1 x 1.6 mm (vertical): parts on FRONT side (toward outside), max 3.5 mm.
+   PN7161 + matching near antenna, ESP32-S3-MINI-1 at bottom centre (antenna end at bottom edge),
  11
 0.0
  21
@@ -6303,7 +5985,7 @@ AcDbText
   0
 TEXT
   5
-B1
+A4
 330
 17
 100
@@ -6321,7 +6003,7 @@ AcDbText
  40
 1.5
   1
-   ESP32-S3-WROOM-1 antenna end at TOP edge. 4x M2 screws (holes 2.4) into brass inserts.
+   regulator, JST-PH (battery / speaker / tamper). No copper under ESP32 antenna (ESP32_ANT_KEEPOUT).
  11
 0.0
  21
@@ -6333,7 +6015,7 @@ AcDbText
   0
 TEXT
   5
-B2
+A5
 330
 17
 100
@@ -6351,41 +6033,11 @@ AcDbText
  40
 1.5
   1
-   JST-PH: battery, speaker, tamper switch. Boards linked by FPC / 1.0 mm cable (RF-free: SPI/I2C + LED).
+Snap tabs grip 0.9 mm of top and bottom edges (TAB_KEEPOUT). No holes, no metal fixings.
  11
 0.0
  21
 -16.5
- 31
-0.0
-100
-AcDbText
-  0
-TEXT
-  5
-B3
-330
-17
-100
-AcDbEntity
-  8
-NOTES
-100
-AcDbText
- 10
-0.0
- 20
--19.0
- 30
-0.0
- 40
-1.5
-  1
-Origins: bottom-left of each board, front view.
- 11
-0.0
- 21
--19.0
  31
 0.0
 100
@@ -7481,7 +7133,7 @@ CREATED_BY_EZDXF
   3
 WRITTEN_BY_EZDXF
 350
-B6
+A8
   0
 DICTIONARYVAR
   5
@@ -7493,7 +7145,7 @@ DictionaryVariables
 280
 0
   1
-1.4.5 @ 2026-12-03T08:25:17.509412+00:00
+1.4.5 @ 2026-12-03T08:42:40.978359+00:00
   0
 VISUALSTYLE
   5
@@ -8197,7 +7849,7 @@ X-Ray
   0
 DICTIONARYVAR
   5
-B6
+A8
 330
 2D
 100
@@ -8205,7 +7857,7 @@ DictionaryVariables
 280
 0
   1
-1.4.5 @ 2026-12-03T08:25:17.513284+00:00
+1.4.5 @ 2026-12-03T08:42:40.984391+00:00
   0
 ENDSEC
   0

@@ -5,7 +5,7 @@ Lulune 屋外NFCリーダー ケース（パラメトリック / CadQuery）
 形状: 案C「上半分（アンテナ部）だけ18°傾斜 + 下半分は垂直」、単3×3
 
 座標系（全パーツ共通・組み立て状態）
-  X : 左右（正面から見て右が +X）、0 = 中心
+  X : 左右（正面から見て左が +X）、0 = 中心
   Y : 壁からの距離。0 = 台座の裏面（VHBテープ面）、金属面は Y = -VHB_T
   Z : 高さ。0 = 本体の底面
 
@@ -30,7 +30,7 @@ BASE_T = 3.0           # 台座の板厚（アンテナ距離の一部）
 ANT_TO_METAL = 12.0    # PCB裏面(アンテナ上端) ～ 金属面 の最短距離 [10..15]
 
 # --- 本体外形 ---
-BODY_W = 55.0          # 横幅
+BODY_W = 57.0          # 横幅（電池ボックスを押さえるスナップ腕が側壁との間に入る）
 TILT_DEG = 18.0        # 正面の上向き角度
 WALL = 2.0             # 側面・天面・底面の肉厚
 WALL_FRONT = 2.0       # 正面の肉厚（ステッカー凹み部で 2.0-0.5 = 1.5mm 均一）
@@ -45,36 +45,30 @@ FILLET_SIDE = 1.0      # 側面まわりの角R
 CREASE_R = 12.0        # 斜面と垂直面の折れ目のR（なめらかに曲げる）
 
 # --- PCB ---
-PCB_W = 49.0           # アンテナ基板（前）。メイン基板は後ろに重ねる
+PCB_W = 49.0           # 基板は1枚（斜面）：上にNFCアンテナ、下の帯に PN7161・ESP32・コネクタ
 PCB_T = 1.6
 PCB_R = 2.0
 PCB_FRONT_GAP = 1.2    # アンテナ基板表面～正面内壁（表面の部品は高さ0.9mm以下）
 PCB_TOP_S = 4.0        # 正面上端から PCB上端までの斜面方向距離
 ANT_SIZE = 45.0        # NFCアンテナ（正方形）[45..50]
 ANT_MARGIN_TOP = 1.5   # PCB上端～アンテナ上端
-PCB_BELOW_ANT = 9.0    # アンテナ下端～基板下端（LED・ESP32アンテナのはみ出し部）
+PCB_BELOW_ANT = 24.0   # アンテナ下端～基板下端（LED・PN7161・ESP32-S3-MINI-1・コネクタの帯）
 SLOPE_BELOW_PCB = 4.0  # 基板下端から斜面の終わり（折れ目）まで
 FERRITE_T = 0.3
-ANT_BACK_MAX = 1.5     # アンテナ基板の裏、アンテナより下の帯に置く部品の最大高さ（PN7161 0.85mm）
+ANT_BACK_MAX = 3.5     # 基板の裏、アンテナより下の帯に置く部品の最大高さ（ESP32-S3-MINI-1 2.4mm、JST-PH 横型 3.5mm）
 
-# --- メイン基板（下の垂直部、電池の前に縦置き。部品は正面側） ---
-MAIN_T = 1.6
-MAIN_COMP_MAX = 3.5    # 部品の最大高さ（ESP32モジュール 3.1mm）
-MAIN_Z0 = 8.0          # 下端
-MAIN_TOP_CLR = 1.5     # 上端～斜面の終わり
-MAIN_POST_IN = 3.5     # 固定穴の位置（角から）
-MAIN_POST_D = 5.4
+# ESP32-S3-MINI-1（基板の裏、下の帯の中央。アンテナ側を基板の下端＝金属から一番遠い側へ）
+ESP_W, ESP_L, ESP_ANT_L = 15.4, 20.5, 5.0
 
-# ESP32-S3-WROOM-1（PCB裏面、アンテナ側をPCB下端へ）
-ESP_W, ESP_L, ESP_ANT_L = 18.0, 25.5, 6.3
-
-# --- 電池ボックス（単3×3 横並び・リード線付き）※型番確定後に実測値へ ---
+# --- 電池ボックス（単3×3 横並び・リード線付き、YFFSFDC 47×58×15）。開いた面を壁側に向けて本体に固定 ---
 BAT_L = 58.0           # 縦（Z）
 BAT_W = 47.0           # 横（X）
-BAT_T = 16.0           # 厚み（Y）
+BAT_T = 15.0           # 厚み（Y）
 BAT_CLR = 0.4
-SPONGE_GAP = 1.8       # 台座～電池ボックス裏（3mm EPDMスポンジを 0.5 凹みに貼り、約2.3mmに圧縮）
-SPONGE_RECESS = 0.5
+BAT_GAP = 2.0          # 台座～電池ボックスの開いた面（電池が台座に当たらない）
+BAT_ARM_T = 1.2        # 電池ボックスを押さえるスナップ腕の厚み（側壁との間で外へたわむ）
+BAT_ARM_W = 8.0        # スナップ腕の幅（Z）
+BAT_LIP = 0.8          # 爪がボックスの縁に掛かる量
 ANT_ABOVE_BAT = -5.0   # アンテナ下端と電池ボックス上端の高さの差（負=重なる。重なるのはボックス端のばね・樹脂部）
 
 # --- 上フック（台座側：腕+立ち上がり / 本体側：垂れ壁） ---
@@ -91,8 +85,6 @@ HOOK_GAP = 0.6
 LEDGE_W = 3.6          # 本体側の座面の幅
 LEDGE_D = 3.0          # 上辺の座面の厚み（フックの垂れ壁を支える）
 LEDGE_D_SIDE = 1.4     # 左右の座面の厚み（電池の裏に回り込まない）
-GASKET_W = 2.0         # φ2.0 シリコンスポンジ紐（台座の溝に入れる。本体を外しても残る）
-GASKET_D = 1.4         # 圧縮率 約30%
 
 # --- 下ねじ（いたずら防止 M3 ピン付きトルクス T10 ボタンヘッド × 10mm） ---
 BASE_Z0 = 6.0          # 台座の下端 Z
@@ -133,7 +125,6 @@ LOGO_STICKER = (40.0, 12.0)   # 下の垂直面
 # --- 基板固定（金属なし：上下のスナップ爪 4個 + 左右の受けリブ） ---
 TAB_X, TAB_W = 21.5, 5.0      # 上の爪（フック金具の外側）
 TAB_X_BOT = 17.0              # 下の爪
-M2_INSERT_D, M2_INSERT_L = 3.2, 3.0   # メイン基板固定用 M2 インサート
 
 # =====================================================================
 # 2. 派生寸法
@@ -154,7 +145,7 @@ SW_Y0 = BASE_T + SW_FACE_GAP
 SHELF_Z0 = TAMPER_Z + SW_ZT / 2 + 0.6
 BAT_Z0 = SHELF_Z0 + 2.0
 BAT_Z1 = BAT_Z0 + BAT_L
-BAT_Y0 = BASE_T + SPONGE_GAP
+BAT_Y0 = BASE_T + BAT_GAP
 FRONT_STOP_Y = BAT_Y0 + BAT_T + BAT_CLR
 
 # 正面上端 F0=(YFT, ZFT) を、アンテナ距離と電池位置から逆算
@@ -201,10 +192,7 @@ TUBE_Y1 = PIN_FRONT_Y - PIN_HEAD_T - PIN_RETRACT
 
 BOSS_Y = BASE_T + BOSS_D / 2
 LOGO_Z = Z_SE * 0.55
-MAIN_Y0 = FRONT_STOP_Y + 2 + 0.3       # メイン基板の裏面（電池の前止めのすぐ前）
-MAIN_Z1 = Z_SE - MAIN_TOP_CLR
-GASKET_XC = BASE_HW - 1.8
-GASKET_ZC = BASE_TOP - 1.8
+BAT_ARM_Z = (BAT_Z0 + 9.0, BAT_Z1 - 9.0)   # スナップ腕の高さ（左右2本ずつ）
 
 
 # =====================================================================
@@ -320,19 +308,6 @@ def make_base():
     # 盗難検知 押し棒の貫通穴
     base = base.cut(cyl_y(TAMPER_X, TAMPER_Z, PIN_HOLE / 2, -1, BASE_T + 1))
 
-    # パッキン溝（上辺 + 左右、下は開放＝水抜き）
-    gxc, gzc = GASKET_XC, GASKET_ZC
-    gy0, gy1 = BASE_T - GASKET_D, BASE_T + 1
-    base = base.cut(box(-gxc - GASKET_W / 2, gxc + GASKET_W / 2, gy0, gy1,
-                        gzc - GASKET_W / 2, gzc + GASKET_W / 2))
-    for sx in (-1, 1):
-        base = base.cut(box(sx * gxc - GASKET_W / 2, sx * gxc + GASKET_W / 2, gy0, gy1,
-                            BASE_Z0 - 1, gzc + GASKET_W / 2))
-
-    # 電池押さえスポンジの貼り付け凹み
-    sp = box(-BAT_W / 2 + 3, BAT_W / 2 - 3, BASE_T - SPONGE_RECESS, BASE_T + 1,
-             BAT_Z0 + 5, BAT_Z1 - 5)
-    base = base.cut(sp)
     return base
 
 
@@ -400,7 +375,23 @@ def make_body():
             body = body.union(shelf_b)
     for zc in (BAT_Z0 + 7.5, BAT_Z1 - 10.5):
         bar = box(-gx - 0.01, gx + 0.01, FRONT_STOP_Y, FRONT_STOP_Y + 2, zc - 1.5, zc + 1.5)
-        body = body.union(bar)
+        body = body.union(bar.cut(keep))
+    # 電池ボックスを押さえるスナップ腕（前止め側が根元、壁側の先端の爪がボックスの縁に掛かる）
+    for sgn in (-1, 1):
+        for zc in BAT_ARM_Z:
+            z0, z1 = zc - BAT_ARM_W / 2, zc + BAT_ARM_W / 2
+            # 腕のまわりのガイド・座面を逃がす（腕が外へたわめるように）
+            clr = box(gx - 0.01, INNER_HW + 0.01, BASE_T - 1, FRONT_STOP_Y, z0 - 0.6, z1 + 0.6)
+            arm = box(gx, gx + BAT_ARM_T, BAT_Y0 - 0.1, FRONT_STOP_Y + 0.5, z0, z1)
+            lip = (cq.Workplane("XY", origin=(0, 0, z0))
+                   .polyline([(gx, BAT_Y0 - 1.6), (gx - BAT_LIP, BAT_Y0 - 0.8),
+                              (gx - BAT_LIP, BAT_Y0 - 0.1), (gx + 0.01, BAT_Y0 - 0.1)]).close()
+                   .extrude(BAT_ARM_W))
+            a = arm.union(lip).union(box(gx, gx + BAT_ARM_T, BAT_Y0 - 1.6, BAT_Y0, z0, z1))
+            if sgn < 0:
+                clr, a = clr.mirror("YZ"), a.mirror("YZ")
+            body = body.cut(clr)
+            body = body.union(a.cut(keep))
     # 下段の棚を左右つなぐ補強（電池下端を受ける）
     body = body.union(box(-10.5, 10.5, FRONT_STOP_Y - 3, FRONT_STOP_Y + 2, SHELF_Z0, BAT_Z0))
 
@@ -453,11 +444,6 @@ def make_body():
         body = body.cut(cyl_z(x, Y_V - WALL - 2.5, 1.2, -1, WALL + 1))
 
     _chk('before 基板固定', body)
-    # ---- メイン基板の柱（4本、M2インサート。NFCアンテナから十分離れた下部）
-    for x, z in main_posts():
-        post = cyl_y(x, z, MAIN_POST_D / 2, MAIN_Y0 + MAIN_T, Y_V - WALL + 0.5)
-        body = body.union(post)
-        body = body.cut(cyl_y(x, z, M2_INSERT_D / 2, MAIN_Y0 + MAIN_T - 0.01, MAIN_Y0 + MAIN_T + M2_INSERT_L))
     # ---- 基板固定：左右の受けリブ（アンテナの外側）
     for sx in (-1, 1):
         x0 = sx * (PCB_W / 2 - 0.75) - 0.75
@@ -534,16 +520,8 @@ def make_pcb_ref():
             .extrude(PCB_T))
 
 
-def make_main_ref():
-    """メイン基板（縦置き）+ 正面側の部品の最大高さの範囲"""
-    m = box(-PCB_W / 2, PCB_W / 2, MAIN_Y0, MAIN_Y0 + MAIN_T + MAIN_COMP_MAX, MAIN_Z0, MAIN_Z1)
-    for x, z in main_posts():   # 柱の位置は部品なし（穴）
-        m = m.cut(cyl_y(x, z, MAIN_POST_D / 2 + 0.4, MAIN_Y0 - 1, MAIN_Y0 + 10))
-    return m
-
-
 def make_antback_ref():
-    """アンテナ基板の裏、アンテナより下の帯の部品域"""
+    """基板の裏、アンテナより下の帯の部品域（ESP32・PN7161・コネクタ）"""
     s_mid = (S_ANT_BOT + 1 + S_PCB_END - 1.5) / 2
     return (face_wp(s_mid, K_PCB_B + ANT_BACK_MAX).rect(PCB_W - 2, S_PCB_END - S_ANT_BOT - 2.5)
             .extrude(ANT_BACK_MAX))
@@ -552,12 +530,6 @@ def make_antback_ref():
 def make_ferrite_ref():
     s_mid = (S_ANT_TOP + S_ANT_BOT + 1) / 2
     return face_wp(s_mid, K_PCB_B + FERRITE_T).rect(ANT_SIZE + 2, ANT_SIZE + 1).extrude(FERRITE_T)
-
-
-def main_posts():
-    xs = (-(PCB_W / 2 - MAIN_POST_IN), PCB_W / 2 - MAIN_POST_IN)
-    zs = (MAIN_Z0 + MAIN_POST_IN, MAIN_Z1 - MAIN_POST_IN)
-    return [(x, z) for x in xs for z in zs]
 
 
 def make_bat_ref():
@@ -577,7 +549,7 @@ def export_pcb_dxf(path):
     doc = ezdxf.new("R2010", setup=True)
     doc.header["$INSUNITS"] = 4
     msp = doc.modelspace()
-    layers = {"Edge.Cuts": 7, "HOLES_NPTH": 1, "POST_KEEPOUT": 1, "ANT_BACK_PARTS": 4, "ESP32_FRONT": 5,
+    layers = {"Edge.Cuts": 7, "ANT_BACK_PARTS": 4,
               "NFC_ANTENNA": 3, "FERRITE_BACK": 8,
               "ESP32_BACK": 5, "ESP32_ANT_KEEPOUT": 1, "LED_FRONT": 2, "TAB_KEEPOUT": 6,
               "NOTES": 7}
@@ -617,31 +589,22 @@ def export_pcb_dxf(path):
              "TAB_KEEPOUT")
         rect(cx + sx * TAB_X_BOT - TAB_W / 2 - 0.5, 0, cx + sx * TAB_X_BOT + TAB_W / 2 + 0.5, 1.5,
              "TAB_KEEPOUT")
-    msp.add_text("ANTENNA BOARD (front)", height=2, dxfattribs={"layer": "NOTES"}).set_placement((0, L + 3))
+    msp.add_text("LULUNE BOARD (front view)", height=2, dxfattribs={"layer": "NOTES"}).set_placement((0, L + 3))
 
     # ---- アンテナ基板の裏：PN7161 などの帯（アンテナより下）
     rect(1, 1.5, W - 1, Y(S_ANT_BOT + 1), "ANT_BACK_PARTS")
 
-    # ---- (2) メイン基板：アンテナ基板の右に並べて描く（正面から見た向き、部品は正面側）
-    ox = W + 15
-    ML = MAIN_Z1 - MAIN_Z0
-    rrect(ox, 0, ox + W, ML, PCB_R, "Edge.Cuts")
-    for x, z in main_posts():
-        msp.add_circle((ox + cx + x, z - MAIN_Z0), 1.2, dxfattribs={"layer": "HOLES_NPTH"})
-        msp.add_circle((ox + cx + x, z - MAIN_Z0), MAIN_POST_D / 2 + 0.4, dxfattribs={"layer": "POST_KEEPOUT"})
-    ex0 = ox + cx - ESP_W / 2
-    rect(ex0, ML - ESP_L, ex0 + ESP_W, ML, "ESP32_FRONT")
-    rect(ex0 - 1, ML - ESP_ANT_L, ex0 + ESP_W + 1, ML, "ESP32_ANT_KEEPOUT")
-    msp.add_text("MAIN BOARD (vertical, in front of battery)", height=2,
-                 dxfattribs={"layer": "NOTES"}).set_placement((ox, L + 3))
+    # ---- ESP32-S3-MINI-1（裏面、下端の中央。アンテナ側を基板の下端へ）
+    ex0 = cx - ESP_W / 2
+    rect(ex0, 0, ex0 + ESP_W, ESP_L, "ESP32_BACK")
+    rect(ex0 - 1, 0, ex0 + ESP_W + 1, ESP_ANT_L, "ESP32_ANT_KEEPOUT")
     notes = [
-        f"ANTENNA BOARD {W:.1f} x {L:.1f} x {PCB_T} mm (on 18 deg slope): FRONT = NFC antenna + WS2812B-2020 x2 (max {PCB_FRONT_GAP - 0.3:.1f} mm)",
-        f"   BACK = ferrite {FERRITE_T} mm over antenna; PN7161 + matching in ANT_BACK_PARTS strip (max {ANT_BACK_MAX} mm).",
-        "   Snap tabs grip 0.9 mm of top and bottom edges (TAB_KEEPOUT). No holes.",
-        f"MAIN BOARD {W:.1f} x {ML:.1f} x {MAIN_T} mm (vertical): parts on FRONT side (toward outside), max {MAIN_COMP_MAX} mm.",
-        "   ESP32-S3-WROOM-1 antenna end at TOP edge. 4x M2 screws (holes 2.4) into brass inserts.",
-        "   JST-PH: battery, speaker, tamper switch. Boards linked by FPC / 1.0 mm cable (RF-free: SPI/I2C + LED).",
-        "Origins: bottom-left of each board, front view.",
+        f"SINGLE BOARD {W:.1f} x {L:.1f} x {PCB_T} mm on 18 deg slope. Front view (outside), origin = bottom-left.",
+        f"FRONT: NFC antenna {ANT_SIZE:.0f} sq + WS2812B-2020 x2 only (max {PCB_FRONT_GAP - 0.3:.1f} mm).",
+        f"BACK: ferrite {FERRITE_T} mm over antenna; below antenna (ANT_BACK_PARTS, max {ANT_BACK_MAX} mm):",
+        "   PN7161 + matching near antenna, ESP32-S3-MINI-1 at bottom centre (antenna end at bottom edge),",
+        "   regulator, JST-PH (battery / speaker / tamper). No copper under ESP32 antenna (ESP32_ANT_KEEPOUT).",
+        "Snap tabs grip 0.9 mm of top and bottom edges (TAB_KEEPOUT). No holes, no metal fixings.",
     ]
     for i, t in enumerate(notes):
         msp.add_text(t, height=1.5, dxfattribs={"layer": "NOTES"}).set_placement((0, -4 - 2.5 * i))
@@ -651,7 +614,7 @@ def export_pcb_dxf(path):
 # =====================================================================
 # 9. チェック
 # =====================================================================
-def report(base, body, pcb, bat, sw, main_b, antback):
+def report(base, body, pcb, bat, sw, antback):
     def iv(a, b):
         try:
             return a.intersect(b).val().Volume()
@@ -670,8 +633,10 @@ def report(base, body, pcb, bat, sw, main_b, antback):
     out.append(f"アンテナ（PCB裏面）～金属: 上端 {ya + VHB_T:.1f} mm / 下端 {yb + VHB_T:.1f} mm")
     out.append(f"フェライト裏～金属（最短） {ya - FERRITE_T + VHB_T:.1f} mm")
     out.append(f"アンテナ下端 Z={zb:.1f} / 電池ボックス上端 Z={BAT_Z1:.1f}")
-    out.append(f"メイン基板 {PCB_W:.0f} × {MAIN_Z1 - MAIN_Z0:.1f} mm（縦置き、Y={MAIN_Y0:.1f}、Z={MAIN_Z0:.0f}..{MAIN_Z1:.1f}）")
-    out.append(f"ESP32アンテナ（メイン基板上端）～金属 {MAIN_Y0 + MAIN_T + VHB_T:.1f} mm / ～NFCアンテナ下端 Z差 {zb - MAIN_Z1:.1f} mm")
+    _, ye, ze = fp(S_PCB_END, K_PCB_B)
+    out.append(f"基板 {PCB_W:.0f} × {PCB_L:.1f} mm（1枚、斜面）")
+    out.append(f"ESP32アンテナ（基板下端）～金属 {ye + VHB_T:.1f} mm / ～NFCアンテナ下端 {S_PCB_END - S_ANT_BOT - ESP_ANT_L:.1f} mm"
+               f" / ～電池ボックス前面 {ye - ANT_BACK_MAX - (BAT_Y0 + BAT_T):.1f} mm（部品高さ分を除く）")
     lip_front = BASE_T + HOOK_SLOT + HOOK_LIP_T
     out.append(f"フック立ち上がり前面 Y={lip_front:.1f} / フェライト裏 Y={ya - FERRITE_T:.1f} → すき間 "
                f"{ya - FERRITE_T - lip_front:.1f} mm")
@@ -682,9 +647,7 @@ def report(base, body, pcb, bat, sw, main_b, antback):
     out.append(f"  本体×台座 {iv(body, base):.2f} / 本体×PCB {iv(body, pcb):.2f} / "
                f"本体×電池 {iv(body, bat):.2f} / 本体×スイッチ {iv(body, sw):.2f}")
     out.append(f"  台座×PCB {iv(base, pcb):.2f} / 台座×電池 {iv(base, bat):.2f} / PCB×電池 {iv(pcb, bat):.2f}")
-    out.append(f"  メイン基板+部品域×電池 {iv(main_b, bat):.2f} / ×本体 {iv(main_b, body):.2f} / "
-               f"×台座 {iv(main_b, base):.2f} / ×スイッチ {iv(main_b, sw):.2f} / ×アンテナ基板 {iv(main_b, pcb):.2f}")
-    out.append(f"  アンテナ基板裏の部品帯×電池 {iv(antback, bat):.2f} / ×本体 {iv(antback, body):.2f} / ×メイン基板 {iv(antback, main_b):.2f}")
+    out.append(f"  基板裏の部品帯×電池 {iv(antback, bat):.2f} / ×本体 {iv(antback, body):.2f} / ×台座 {iv(antback, base):.2f}")
     return "\n".join(out)
 
 
@@ -699,7 +662,7 @@ def main(stages=("parts", "check", "views")):
     base = make_base()
     body = make_body()
     pcb, bat, sw = make_pcb_ref(), make_bat_ref(), make_sw_ref()
-    main_b, fer, antback = make_main_ref(), make_ferrite_ref(), make_antback_ref()
+    fer, antback = make_ferrite_ref(), make_antback_ref()
     pins = {d: make_pin(d) for d in PIN_VARIANTS}
     pin_a = pin_in_assembly(pins[0.0])
 
@@ -715,9 +678,9 @@ def main(stages=("parts", "check", "views")):
         asm = cq.Assembly(name="lulune_reader")
         asm.add(base, name="base", color=cq.Color(0.12, 0.14, 0.13))
         asm.add(body, name="body", color=cq.Color(0.12, 0.14, 0.13))
-        asm.add(pcb, name="antenna_board_ref", color=cq.Color(0.1, 0.45, 0.2))
+        asm.add(pcb, name="board_ref", color=cq.Color(0.1, 0.45, 0.2))
         asm.add(fer, name="ferrite_ref", color=cq.Color(0.35, 0.35, 0.35))
-        asm.add(main_b, name="main_board_envelope_ref", color=cq.Color(0.15, 0.3, 0.6))
+        asm.add(antback, name="board_back_parts_envelope_ref", color=cq.Color(0.15, 0.3, 0.6))
         asm.add(bat, name="battery_ref", color=cq.Color(0.65, 0.54, 0.39))
         asm.add(sw, name="switch_ref", color=cq.Color(0.2, 0.2, 0.8))
         asm.add(pin_a, name="tamper_pin", color=cq.Color(0.9, 0.9, 0.9))
@@ -725,7 +688,7 @@ def main(stages=("parts", "check", "views")):
         export_pcb_dxf(os.path.join(od, "lulune_pcb_outline.dxf"))
 
     if "check" in stages:
-        txt = report(base, body, pcb, bat, sw, main_b, antback)
+        txt = report(base, body, pcb, bat, sw, antback)
         with open(os.path.join(od, "check_report.txt"), "w") as f:
             f.write(txt + "\n")
         print(txt)

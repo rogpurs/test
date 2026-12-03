@@ -32,7 +32,7 @@ parts = {
     "body": L.make_body(),
     "pcb": L.make_pcb_ref(),
     "battery": L.make_bat_ref(),
-    "main": L.make_main_ref(),
+    "esp": L.make_antback_ref(),
     "switch": L.make_sw_ref(),
     "pin": L.pin_in_assembly(L.make_pin(0.0)),
     "sticker": L.face_wp(s_nfc, L.STICKER_DEPTH).placeSketch(
