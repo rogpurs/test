@@ -30,7 +30,7 @@ with open(os.path.join(REL,"lulune_board_CPL.csv"),"w",newline="",encoding="utf-
         pos=fp.GetPosition()
         x=pcbnew.ToMM(pos.x)-100; y=H-(pcbnew.ToMM(pos.y)-100)
         w.writerow([fp.GetReference(),f"{x:.3f}mm",f"{y:.3f}mm","Bottom" if fp.IsFlipped() else "Top",f"{fp.GetOrientationDegrees()%360:.1f}"])
-z=os.path.join(REL,"lulune_board_v5.zip")
+z=os.path.join(REL,"lulune_board_v6.zip")
 with zipfile.ZipFile(z,"w",zipfile.ZIP_DEFLATED) as zf:
     for n in ("lulune_board.kicad_pro","lulune_board.kicad_sch","lulune_board.kicad_pcb"):
         zf.write(os.path.join(REL,n),n)

@@ -349,6 +349,8 @@ def place():
     ya = 17.5
     seg("RXP", pcbnew.B_Cu, [n16, (n16[0], ya - 0.3), (n16[0] - 0.3, ya), (cp[0] + 0.3, ya),
                              (cp[0], ya + 0.3), (cp[0], cp[1])])
+    # Q1 の GND は ESP の 1 番ピン（GND）へ直結（ベタだけだと孤立しやすい）
+    seg("GND", pcbnew.B_Cu, [(13.95, 7.1), (14.34, 7.49), (15.75, 7.49)], 0.3)
     # 裏返した QFN の放熱パッドから表の GND ベタへビア（U3: 3×3、U4: 1）
     for ref, num, n, pitch in (("U3", "41", 3, 1.2), ("U4", "17", 1, 0)):
         fp = board.FindFootprintByReference(ref)
