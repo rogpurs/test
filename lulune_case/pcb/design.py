@@ -133,7 +133,7 @@ part("D1", "RED", "LED_SMD:LED_1206_3216Metric_ReverseMount_Hole1.8x2.4mm", "C28
 part("D2", "GREEN", "LED_SMD:LED_1206_3216Metric_ReverseMount_Hole1.8x2.4mm", "C284938",
      {"1": "GND", "2": "LED_G_A"}, (36.5, 24.5), 0, "LED", note="LTST-C21KGKT")
 R("R7", "330", "LED_R", "LED_R_A", (12.5, 26.9), 0)
-R("R8", "330", "LED_G", "LED_G_A", (35.4, 21.6), 0)
+R("R8", "330", "LED_G", "LED_G_A", (36.5, 26.9), 0)
 
 # =====================================================================
 # NFC：PN7161（I2C アドレス 0x28）
@@ -154,29 +154,29 @@ pn_names = {"1": "I2C_ADR0", "2": "DWL_REQ", "3": "I2C_ADR1", "4": "VSS(PAD)", "
             "33": "n.c.", "34": "n.c.", "35": "n.c.", "36": "n.c.", "37": "DCDC_EN", "38": "i.c.",
             "39": "WKUP_REQ", "40": "CLK_REQ", "41": "VSS"}
 part("U3", "PN7161A1HN/C100Y", "Package_DFN_QFN:HVQFN-40-1EP_6x6mm_P0.5mm_EP4.1x4.1mm", "C3303785",
-     pn, (42.6, 11.4), 180, [(k, v) for k, v in pn_names.items()])
+     pn, (41.5, 10.0), 180, [(k, v) for k, v in pn_names.items()])
 part("Y1", "27.12MHz", "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm", "C29975",
-     {"1": "XTAL1", "2": "GND", "3": "XTAL2", "4": "GND"}, (46.0, 4.8), 90,
+     {"1": "XTAL1", "2": "GND", "3": "XTAL2", "4": "GND"}, (46.0, 4.2), 90,
      [("1", "1"), ("3", "2"), ("2", "GND"), ("4", "GND")], note="X32252712MMB4SI CL=10pF ±10ppm")
-C("C11", "10pF", "XTAL1", "GND", (47.6, 8.0), 90, L_10P)
-C("C12", "10pF", "XTAL2", "GND", (46.0, 1.8), 0, L_10P)
+C("C11", "10pF", "XTAL1", "GND", (47.75, 7.6), 90, L_10P)
+C("C12", "10pF", "XTAL2", "GND", (46.0, 1.6), 0, L_10P)
 # 電源のパスコン（NXP 参考回路どおり）
-C("C13", "10uF", "VBAT", "GND", (37.3, 7.75), 0, L_10U_0603, C0603)      # VBAT / VBAT2
-C("C14", "100nF", "VBAT", "GND", (37.6, 8.95), 0, L_100N)
-C("C15", "10uF", "VBAT", "GND", (37.3, 10.15), 0, L_10U_0603, C0603)     # VDD(UP)
-C("C16", "100nF", "VBAT", "GND", (37.6, 11.35), 0, L_100N)
-C("C17", "10uF", "TVDD", "GND", (37.3, 12.6), 0, L_10U_0603, C0603)      # VDD(TX)
-C("C18", "100nF", "TVDD", "GND", (37.6, 13.8), 0, L_100N)
-C("C19", "10uF", "VDDD", "GND", (40.6, 3.0), 0, L_10U_0603, C0603)       # VDD / VDD(A) / VDD(D)
-C("C20", "100nF", "VDDD", "GND", (40.6, 4.4), 0, L_100N)
-C("C21", "1uF", "+3V3", "GND", (37.0, 3.0), 0, L_1U)                     # VDD(PAD)
-C("C22", "100nF", "+3V3", "GND", (37.0, 4.2), 0, L_100N)
-C("C23", "100nF", "VMID", "GND", (37.6, 14.8), 0, L_100N)               # VDD(VMID)
+C("C13", "10uF", "VBAT", "GND", (46.65, 11.15), 0, L_10U_0603, C0603)      # VBAT / VBAT2
+C("C14", "100nF", "VBAT", "GND", (46.2, 8.75), 0, L_100N)
+C("C15", "10uF", "VBAT", "GND", (42.6, 15.15), 90, L_10U_0603, C0603)     # VDD(UP)
+C("C16", "100nF", "VBAT", "GND", (39.3, 14.6), 90, L_100N)
+C("C17", "10uF", "TVDD", "GND", (44.2, 15.15), 90, L_10U_0603, C0603)      # VDD(TX)
+C("C18", "100nF", "TVDD", "GND", (40.3, 14.6), 90, L_100N)
+C("C19", "10uF", "VDDD", "GND", (46.65, 12.7), 0, L_10U_0603, C0603)       # VDD / VDD(A) / VDD(D)
+C("C20", "100nF", "VDDD", "GND", (46.2, 9.75), 0, L_100N)
+C("C21", "1uF", "+3V3", "GND", (39.4, 4.6), 0, L_1U)                     # VDD(PAD)
+C("C22", "100nF", "+3V3", "GND", (39.4, 5.6), 0, L_100N)
+C("C23", "100nF", "VMID", "GND", (41.3, 14.6), 90, L_100N)               # VDD(VMID)
 # 制御線
-R("R9", "4.7k", "+3V3", "I2C_SDA", (35.6, 18.6), 0, L_4K7)
-R("R10", "4.7k", "+3V3", "I2C_SCL", (35.6, 19.8), 0, L_4K7)
-R("R11", "100k", "NFC_VEN", "GND", (36.2, 6.4), 0, L_100K)
-R("R12", "10k", "NFC_DWL", "GND", (36.2, 5.4), 0, L_10K)
+R("R9", "4.7k", "+3V3", "I2C_SDA", (36.8, 3.6), 0, L_4K7)
+R("R10", "4.7k", "+3V3", "I2C_SCL", (36.8, 2.6), 0, L_4K7)
+R("R11", "100k", "NFC_VEN", "GND", (36.8, 5.6), 0, L_100K)
+R("R12", "10k", "NFC_DWL", "GND", (36.8, 4.6), 0, L_10K)
 
 # ---- アンテナ整合（差動・対称）。TX → EMC フィルタ(L0, C0) → 直列 C1 → 並列 C2 → ダンピング R → コイル
 # 値はコイル 1.0µH・目標 20Ω の計算値。実機で VNA を当てて C1b / C2b で微調整する
@@ -185,15 +185,15 @@ for side, (tx, rx, b) in {"1": ("TX1", "RXN", 44.1), "2": ("TX2", "RXP", 39.0)}.
     s = 1 if side == "1" else 2
     cl, cr, cc = b + 1.15, b + 3.35, b + 2.25
     part(f"L{1 + s}", "160nH", "Inductor_SMD:L_0603_1608Metric", "C437367",
-         {"1": tx, "2": emc}, (cc, 16.0), 0, "L", note="LQW18CNR16J00D (1A)")
-    C(f"C{23 + s}", "330pF", emc, "GND", (cl, 17.4), 0, note="C0G ±2%")
-    C(f"C{25 + s}", "68pF", emc, mt, (cr, 17.4), 0, note="C0G ±2%")
-    C(f"C{27 + s}", "10pF", emc, mt, (cl, 18.4), 0, L_10P, note="C0G 調整用")
-    C(f"C{29 + s}", "180pF", mt, "GND", (cr, 18.4), 0, note="C0G ±2%")
-    C(f"C{31 + s}", "10pF", mt, "GND", (cl, 19.4), 0, L_10P, note="C0G 調整用")
-    R(f"R{14 + s}", "2.2k", emc, f"RXA{side}", (cr, 19.4), 0, L_2K2)
-    C(f"C{33 + s}", "1nF", f"RXA{side}", rx, (cr, 20.4), 0, L_1N)
-    R(f"R{12 + s}", "1.5", mt, an, (cc, 21.8), 0, "", R0603)
+         {"1": tx, "2": emc}, (cc, 17.4), 0, "L", note="LQW18CNR16J00D (1A)")
+    C(f"C{23 + s}", "330pF", emc, "GND", (cl, 18.8), 0, note="C0G ±2%")
+    C(f"C{25 + s}", "68pF", emc, mt, (cr, 18.8), 0, note="C0G ±2%")
+    C(f"C{27 + s}", "10pF", emc, mt, (cl, 19.8), 0, L_10P, note="C0G 調整用")
+    C(f"C{29 + s}", "180pF", mt, "GND", (cr, 19.8), 0, note="C0G ±2%")
+    C(f"C{31 + s}", "10pF", mt, "GND", (cl, 20.8), 0, L_10P, note="C0G 調整用")
+    R(f"R{14 + s}", "2.2k", emc, f"RXA{side}", (cr, 20.8), 0, L_2K2)
+    C(f"C{33 + s}", "1nF", f"RXA{side}", rx, (cr, 21.8), 0, L_1N)
+    R(f"R{12 + s}", "1.5", mt, an, (cc, 23.2), 0, "", R0603)
 
 # 給電点（コイルの両端）を部品として扱わず、配線で直接つなぐ（ANT1=外側 / ANT2=内側）
 ANT_NETS = ("ANT2", "ANT1")    # (外側の端=FEED_A, 内側の端=FEED_B)
