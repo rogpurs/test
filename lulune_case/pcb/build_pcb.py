@@ -183,6 +183,34 @@ def rule_area(board, x0, x1, y0, y1, name, tracks=False, vias=False, pour=True, 
     board.Add(z)
 
 
+def keepout_front(board, pts, name):
+    """表（F.Cu）だけの配線禁止（線）。電極のベタ自体は残す"""
+    z = pcbnew.ZONE(board)
+    z.SetIsRuleArea(True)
+    z.SetZoneName(name)
+    z.SetLayer(pcbnew.F_Cu)
+    z.SetDoNotAllowTracks(True)
+    z.SetDoNotAllowVias(False)                 # 電極自身のビアがあるので線だけ禁止
+    z.SetDoNotAllowCopperPour(False)
+    z.SetDoNotAllowPads(False)
+    z.SetDoNotAllowFootprints(False)
+    o = z.Outline()
+    o.NewOutline()
+    for x, y in pts:
+        o.Append(V(x, y))
+    board.Add(z)
+
+
+def electrode_keepouts(board):
+    import math
+    x0, x1, y0, y1 = D.PROX_RECT
+    keepout_front(board, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], "NO_ROUTE_PROX")
+    cx, cy = D.BTN_CENTER
+    r = D.BTN_R + 0.5
+    keepout_front(board, [(cx + r * math.cos(2 * math.pi * i / 32), cy + r * math.sin(2 * math.pi * i / 32))
+                          for i in range(32)], "NO_ROUTE_BTN")
+
+
 def copper_zone(board, layer, net, pts):
     z = pcbnew.ZONE(board)
     z.SetLayer(layer)
@@ -269,6 +297,7 @@ def place():
         fp.Value().SetVisible(False)
     x0, x1, y0, y1 = D.ESP_KEEPOUT
     rule_area(board, x0, x1, y0, y1, "ESP32_ANTENNA", tracks=True, vias=True, pour=True)
+    electrode_keepouts(board)
     gnd = get_net(board, "GND")
     gnd_zone(board, pcbnew.B_Cu, gnd)
     # 表面＝静電センサーの電極だけ（GND ベタは置かない：感度が落ちるため）
