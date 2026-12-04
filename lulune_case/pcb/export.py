@@ -14,7 +14,7 @@ if not os.path.exists(pro): shutil.copy(os.path.join(OUT,"lulune_board_placed.ki
 # BOM（JLCPCB 形式）
 groups=collections.OrderedDict()
 for p in D.P:
-    if p["dnp"]: continue
+    if p["dnp"] or p["fp"].startswith("TestPoint"): continue  # テストパッドは部品なし
     key=(p["value"],p["fp"].split(":")[1],p["lcsc"],p.get("note",""))
     groups.setdefault(key,[]).append(p["ref"])
 with open(os.path.join(REL,"lulune_board_BOM.csv"),"w",newline="",encoding="utf-8") as f:
