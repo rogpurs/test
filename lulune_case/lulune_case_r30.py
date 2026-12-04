@@ -77,8 +77,12 @@ PCB_Z0 = 48.5
 PCB_GAP = 1.0                        # 正面内面 ～ 基板の表面（表は銅の電極だけ）
 # 裏の部品の外形と高さ（pcb/parts3d.py が基板から書き出す）・マイク・ボタン・LED の位置
 PCB_INFO = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "pcb", "parts_3d.json")))
-MIC_HOLE_D, MIC_TUBE_OD = 1.2, 4.0   # マイクの音の穴（正面）＋ 基板の表まで届く筒（音がケース内に回らない）
-BTN_STICKER_D = 18.0                 # タッチボタン位置のステッカー凹み
+MIC_HOLE_D, MIC_TUBE_OD = 1.6, 4.0   # マイクの音の穴（正面）＋ 基板の表まで届く筒（音がケース内に回らない）
+BTN_DISH_D, BTN_DISH_DEPTH = 18.0, 0.6   # タッチボタン：指が収まる浅い皿形のくぼみ（ステッカー不要）
+BTN_ICON_DEPTH = 0.3                 # くぼみの底に彫るベルのマーク
+SIDE_FILLET = 2.5                    # 側面まわりの角の丸み
+TIE_W, TIE_T = 3.0, 1.5              # 結束バンドの通し穴（2.5mm 幅のバンド用）
+TIE_Z = 43.0                         # 結束バンド留めの高さ（基板の下の辺〜スピーカーの上のすき間）
 PCB_HOLES = [(-31.5, -18.5), (31.5, -18.5), (-31.5, 18.5), (31.5, 18.5)]   # 基板中心から
 Y_PCB_FACE = Y_IN - PCB_GAP
 
@@ -123,7 +127,7 @@ STICKER_DEPTH = 0.5
 NFC_STICKER = 40.0
 LOGO_STICKER = (50.0, 14.0)
 LED_Z = PCB_Z0 + PCB_H - 4.0         # LED の高さ（基板の上の方）
-SLIT_L, SLIT_W = 30.0, 1.2
+SLIT_L, SLIT_W = 30.0, 1.5
 LED_WIN_L, LED_WIN_W = 36.0, 6.0
 
 
@@ -263,15 +267,29 @@ def make_base():
 # =====================================================================
 # 4. 本体
 # =====================================================================
+def bell_icon(x, z, y0):
+    """ベルのマーク（正面から見た形、幅 8.4 × 高さ 9）を y0 から外へ押し出した立体（彫り込み用）"""
+    pl = cq.Plane(origin=(x, y0, z), xDir=(-1, 0, 0), normal=(0, 1, 0))
+    pts = [(-4.2, -2.6), (4.2, -2.6), (3.4, -1.6), (3.0, 1.0), (2.4, 2.6), (1.2, 3.5), (0, 3.8),
+           (-1.2, 3.5), (-2.4, 2.6), (-3.0, 1.0), (-3.4, -1.6)]
+    # この平面の y 軸は上（+Z）向き（xDir=-X, normal=+Y → yDir = normal × xDir = +Z）
+    w = cq.Workplane(pl).polyline(pts).close().extrude(3)
+    w = w.union(cq.Workplane(pl).center(0, -3.5).circle(0.9).extrude(3))
+    w = w.union(cq.Workplane(pl).center(0, 4.3).circle(0.6).extrude(3))
+    return w
+
+
 def make_body():
     pts = [(SB, 0), (Y_V, 0), (Y_V, Z_SE), (YFT, ZFT), (Y_HOOD, ZFT),
            (Y_HOOD, BODY_H - HOOD_EDGE), (SB, BODY_H)]
     radii = [FILLET, FILLET, CREASE_R, FILLET, FILLET, FILLET, FILLET]
     body = rounded_prism_yz(pts, radii, -BODY_W / 2, BODY_W / 2)
-    try:
-        body = body.faces("<X or >X").edges().fillet(1.0)
-    except Exception:
-        pass
+    for r in (SIDE_FILLET, 2.0, 1.5, 1.0):
+        try:
+            body = body.faces("<X or >X").edges().fillet(r)
+            break
+        except Exception:
+            continue
     # 中を抜く（外形を肉厚分だけ内側に、背面は全面開口）
     inner = (cq.Workplane("YZ").polyline(pts).close().offset2D(-WALL, "intersection")
              .extrude(2 * INNER_HW).translate((-INNER_HW, 0, 0)))
@@ -338,9 +356,23 @@ def make_body():
     mx, mz = pcb_xz(PCB_INFO["mic"][0], PCB_INFO["mic"][1] + PCB_INFO["mic_port_dy"])
     body = body.union(cyl_y(mx, mz, MIC_TUBE_OD / 2, Y_PCB_FACE + 0.15, Y_IN + 0.01))
     body = body.cut(cyl_y(mx, mz, MIC_HOLE_D / 2, Y_PCB_FACE - 1, Y_FRONT + 1))
-    # タッチボタン：電極の真正面に丸いステッカー凹み（ここを触るとインターホン）
+    # タッチボタン：電極の真正面に浅い皿形のくぼみ＋ベルの刻印（触る場所が指でわかる。穴は開けない）
     bx, bz = pcb_xz(*PCB_INFO["btn"])
-    body = body.cut(cyl_y(bx, bz, BTN_STICKER_D / 2, Y_FRONT - STICKER_DEPTH, Y_FRONT + 1))
+    rr, dd = BTN_DISH_D / 2, BTN_DISH_DEPTH
+    rs = (rr * rr + dd * dd) / (2 * dd)
+    body = body.cut(cq.Workplane("XY").sphere(rs).translate((bx, Y_FRONT - dd + rs, bz)))
+    body = body.cut(bell_icon(bx, bz, Y_FRONT - dd - BTN_ICON_DEPTH))
+
+    # 結束バンド留め（左右の内壁、基板の下の辺の高さ）：電池・スピーカーの線をまとめる
+    for sx in (-1, 1):
+        t = box(INNER_HW - 3.5, INNER_HW + 0.01, 14.0, 20.0, TIE_Z - 1.5, TIE_Z + 1.5)
+        t = t.cut(box(INNER_HW - 2.5, INNER_HW - 2.5 + TIE_T, 17.0 - TIE_W / 2, 17.0 + TIE_W / 2, TIE_Z - 3, TIE_Z + 3))
+        body = body.union(t if sx > 0 else t.mirror("YZ"))
+
+    # 乾燥剤ポケット（左の内壁・スピーカーの後ろ。上が開いた箱、シリカゲル 1〜2g の小袋用）
+    pk = box(10.0, INNER_HW + 0.01, 4.0, 11.5, 14.0, 34.0)
+    pk = pk.cut(box(11.2, INNER_HW + 0.02, 5.2, 10.3, 15.2, 35.0))
+    body = body.union(pk)
 
     # ステッカー凹み：NFC マーク（斜面・アンテナの真正面）/ ロゴ（スピーカーの前）
     ax0, ax1, ay0, ay1 = MOD_ANT
