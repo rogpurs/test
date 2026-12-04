@@ -7,7 +7,7 @@ Lulune 屋外NFCリーダー ケース  ― RYRR30D 版（パラメトリック 
   1. REYAX RYRR30D（70×40、傾斜面の裏。アンテナ面を前に。柱に M2×5 で 4 本留め）
   2. 自分たちの基板（70×45、部品は裏＝電池側。正面の銅面は近づき検知の電極）
      その裏に 電池ボックス（単3×3、58×47×15、台座のツメで固定、開いた面が前）
-  3. スピーカー（uxcell 70×30×17 箱型、コーンを前に。音は前の小部屋 → 底のスリット）
+  3. スピーカー（uxcell 70×30×17 箱型、コーンを前に。四隅の台に両面テープ。音は前の小部屋 → 底のスリット）
 
 取り付けは今までと同じ：台座を VHB で貼る → 本体を上のフックに掛ける → 底から固定ねじ 1 本。
 
@@ -90,8 +90,8 @@ BAT_ARM_Z = (BAT_Z0 + 10.0, BAT_Z0 + BAT_H - 10.0)
 SPK_W, SPK_H, SPK_D = 70.0, 30.0, 17.0
 SPK_Z0 = 14.6
 SPK_GAP = 3.0                        # コーンの面 ～ 正面内面（音の小部屋）
-SPK_HOLES = [(-32.0, -11.0), (32.0, -11.0), (-32.0, 11.0), (32.0, 11.0)]  # 中心から（仮）
-SPK_PILOT = 2.2                      # M2.6 タッピングの下穴
+SPK_PADS = [(-31.5, -11.0), (31.5, -11.0), (-31.5, 11.0), (31.5, 11.0)]  # 両面テープを貼る台（中心から）
+SPK_TAPE = 1.0                       # 両面テープ（VHB 等）の厚み
 Y_SPK_FACE = Y_IN - SPK_GAP
 
 # --- 上フック（台座：腕 + 立ち上がり / 本体：垂れ壁） ---
@@ -107,10 +107,10 @@ LEDGE_W = 1.8
 LEDGE_D = 3.0
 LEDGE_D_SIDE = 1.4
 
-# --- 下ねじ（いたずら防止 M3 ピン付きトルクス T10 × 10mm + M3 熱圧入インサート） ---
+# --- 下ねじ（いたずら防止 M3 ピン付きトルクス タッピング × 10mm、台座に直接ねじ込む） ---
 BASE_Z0 = 6.0
 BOSS_W, BOSS_D, BOSS_H = 18.0, 10.0, 8.0
-INSERT_D, INSERT_L = 4.0, 6.0
+TAP_PILOT = 2.5                      # M3 タッピング（いたずら防止ねじ）の下穴
 SCREW_CLR = 3.4
 PAD_R, PAD_H = 6.0, 5.0
 HEAD_D, HEAD_RECESS = 6.6, 2.2
@@ -234,11 +234,10 @@ def make_base():
               HOOK_Z - 0.01, HOOK_LIP_TOP)
     base = plate.union(arm).union(lip)
 
-    # 下ボス（M3 インサートを下から熱圧入）
+    # 下ボス（M3 タッピングのいたずら防止ねじを下からねじ込む。インサート不要）
     boss = box(-BOSS_W / 2, BOSS_W / 2, BASE_T - 0.01, BASE_T + BOSS_D, BASE_Z0, BASE_Z0 + BOSS_H)
     base = base.union(safe_fillet(boss, "|Z and >Y", 2.0))
-    base = base.cut(cyl_z(0, BOSS_Y, INSERT_D / 2, BASE_Z0 - 1, BASE_Z0 + INSERT_L))
-    base = base.cut(cyl_z(0, BOSS_Y, SCREW_CLR / 2, BASE_Z0, BASE_Z0 + BOSS_H + 1))
+    base = base.cut(cyl_z(0, BOSS_Y, TAP_PILOT / 2, BASE_Z0 - 1, BASE_Z0 + BOSS_H - 0.8))
 
     # 電池ボックス：下に受け棚、左右のスナップ腕（爪が開いた面の縁に掛かる）
     gx = BAT_W / 2 + BAT_CLR
@@ -306,10 +305,12 @@ def make_body():
         body = body.union(cyl_y(dx, PCB_ZC + dz, 2.6, Y_PCB_FACE, Y_IN + 0.01))
         body = body.cut(cyl_y(dx, PCB_ZC + dz, MOD_SCREW_PILOT / 2, Y_PCB_FACE - 0.1, Y_PCB_FACE + 2.6))
 
-    # スピーカー：柱（M2.6 下穴）+ 音の小部屋の仕切り（上と左右）
-    for dx, dz in SPK_HOLES:
-        body = body.union(cyl_y(dx, SPK_ZC + dz, 2.8, Y_SPK_FACE, Y_IN + 0.01))
-        body = body.cut(cyl_y(dx, SPK_ZC + dz, SPK_PILOT / 2, Y_SPK_FACE - 0.1, Y_SPK_FACE + 4.5))
+    # スピーカー：両面テープの台（四隅の耳）+ 下の受け + 音の小部屋の仕切り（上と左右）
+    for dx, dz in SPK_PADS:
+        body = body.union(cyl_y(dx, SPK_ZC + dz, 3.5, Y_SPK_FACE + SPK_TAPE, Y_IN + 0.01))
+    for sx in (-1, 1):
+        body = body.union(box(sx * 30 - 2, sx * 30 + 2, Y_SPK_FACE - 10, Y_SPK_FACE + 0.01,
+                              WALL - 0.01, SPK_Z0 - 0.3))
     hw = SPK_W / 2 + 0.6
     body = body.union(box(-hw - 1.2, hw + 1.2, Y_SPK_FACE + 0.2, Y_IN + 0.01,
                           SPK_Z0 + SPK_H + 0.4, SPK_Z0 + SPK_H + 1.6))
