@@ -1,3 +1,4 @@
 __pycache__/
 viewer/*.stl
 viewer/meta.json
+out_r30/mesh/

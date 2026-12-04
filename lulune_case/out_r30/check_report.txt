@@ -1,0 +1,27 @@
+本体 外形 W×H×D = 80.0 × 143.0 × 28.1 mm（奥行は金属面から正面まで。ひさしの先は 31.1）
+台座 75.2 × 131.6 × 3.0 mm、VHB 面積 / 本体投影 = 87 %
+NFC アンテナ（モジュール表面）～金属 23.9 mm、～正面外面 4.2 mm（ステッカー部 3.7）
+近づき検知の電極（基板の表面）～正面外面 3.0 mm
+設置スペース 90.0×160.0 に収まる: True
+RYRR30D の形: メーカー STEP
+干渉体積 [mm3]（0 が正常）
+  body × base: 0.00
+  body × module: 0.00
+  body × pcb: 0.00
+  body × pcb_parts: 0.00
+  body × battery: 0.00
+  body × speaker: 0.00
+  base × module: 0.00
+  base × pcb: 0.00
+  base × pcb_parts: 0.00
+  base × battery: 0.00
+  base × speaker: 0.00
+  module × pcb: 0.00
+  module × pcb_parts: 0.00
+  module × battery: 0.00
+  module × speaker: 0.00
+  pcb × battery: 0.00
+  pcb × speaker: 0.00
+  pcb_parts × battery: 0.00
+  pcb_parts × speaker: 0.00
+  battery × speaker: 0.00

@@ -1,0 +1,47 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#fff;font-family:IPAGothic,sans-serif}
+#t{position:absolute;top:14px;left:0;right:0;text-align:center;font-size:30px;color:#222}
+#n{position:absolute;bottom:14px;left:20px;font-size:20px;color:#333;line-height:1.5}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body><div id="t"></div><div id="n"></div><script type="module">
+import * as THREE from 'three';
+import {STLLoader} from 'three/addons/loaders/STLLoader.js';
+const view = location.hash.slice(1)||'ext';
+const W=innerWidth,H=innerHeight;
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(W,H); r.setPixelRatio(devicePixelRatio);
+r.localClippingEnabled=true; r.setClearColor(0xffffff); document.body.appendChild(r.domElement);
+const sc=new THREE.Scene();
+sc.add(new THREE.HemisphereLight(0xffffff,0x666666,1.6));
+const dl=new THREE.DirectionalLight(0xffffff,1.6); dl.position.set(-80,200,260); sc.add(dl);
+const dl2=new THREE.DirectionalLight(0xffffff,0.6); dl2.position.set(150,-50,50); sc.add(dl2);
+const C={body:0x2b312e,base:0x6b7a73,module:0x2f62b5,pcb:0x2e9a5c,battery:0xc9a063,speaker:0x4a4a4a};
+const V={
+ ext:{title:'外観（正面・右斜め上から）',parts:['body'],cam:[-260,420,300],tgt:[0,14,72],ortho:false},
+ inside:{title:'中身（本体の右半分を外した図）',parts:['body','base','module','pcb','battery','speaker'],clip:{body:[1,0,0,0]},cam:[-300,360,250],tgt:[0,14,72]},
+ explode:{title:'分解図（壁側から：台座＋電池 → 中身 → 本体）',parts:['base','battery','module','pcb','speaker','body'],off:{module:[0,45,0],pcb:[0,45,0],speaker:[0,45,0],body:[0,95,0]},cam:[-480,560,320],tgt:[0,45,72]},
+ section:{title:'横から見た断面（NFCアンテナの位置で切断）',parts:['body','base','module','pcb','battery','speaker'],clipAll:[-1,0,0,-12],cam:[400,14,72],tgt:[-12,14,72],ortho:true},
+};
+const v=V[view]; document.getElementById('t').textContent=v.title;
+const notes={
+ ext:'幅 80 × 高さ 143 × 奥行 28 mm（金属面から）<br>上：ひさし（雨を前へ） / 正面：NFC マークの凹み・LED のすき間・ロゴの凹み',
+ inside:'青：RYRR30D（アンテナ面を前に） / 緑：自分たちの基板（表が近づき検知の電極）<br>茶：電池ボックス（台座に固定） / 灰：スピーカー（音は底のスリットから）',
+ explode:'台座は VHB で郵便受けに貼る。電池は台座のツメで固定<br>中身（RYRR30D・基板・スピーカー）は本体にネジ止め。本体は上のフックに掛けて底のねじ 1 本',
+ section:'左が壁（金属面）、右が正面。NFC アンテナ〜金属 23.9mm、〜正面 4.2mm',
+};
+document.getElementById('n').innerHTML=notes[view];
+const L=new STLLoader(); let n=0;
+for(const p of v.parts){ L.load('mesh/'+p+'.stl',g=>{
+  g.computeVertexNormals();
+  const planes=[];
+  if(v.clip&&v.clip[p]){const c=v.clip[p];planes.push(new THREE.Plane(new THREE.Vector3(c[0],c[1],c[2]),c[3]));}
+  if(v.clipAll){const c=v.clipAll;planes.push(new THREE.Plane(new THREE.Vector3(c[0],c[1],c[2]),c[3]));}
+  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:C[p],roughness:0.75,metalness:0.05,side:THREE.DoubleSide,clippingPlanes:planes,flatShading:false}));
+  if(v.off&&v.off[p]) m.position.set(...v.off[p]);
+  sc.add(m); if(++n==v.parts.length) go(); });}
+function go(){
+ let cam;
+ if(v.ortho){const s=88;cam=new THREE.OrthographicCamera(-s*W/H,s*W/H,s,-s,1,2000);}
+ else cam=new THREE.PerspectiveCamera(22,W/H,1,3000);
+ cam.up.set(0,0,1); cam.position.set(...v.cam); cam.lookAt(...v.tgt);
+ r.render(sc,cam); document.title='done';
+}
+</script></body></html>
