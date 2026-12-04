@@ -7,7 +7,7 @@
 ### 設置
 - 場所：お店の入口、郵便受けの正面（金属）。カーポートの下で、強風のときだけ雨がかかる程度。
 - 取り付け：台座を VHB 両面テープで郵便受けに貼る → 本体を上のフックに掛ける → 下からいたずら防止ねじ 1 本で固定。
-- 見た目：グレーのマットな樹脂の箱（幅 80 × 高さ 149 × 奥行 35 mm）。上の 1/3 が手前に 18° 傾いた斜面で、上端に小さなひさし。
+- 見た目：グレーのマットな樹脂の箱（幅 83 × 高さ 149 × 奥行 36 mm）、厚みのあるがっちりした形。上の 1/3 が手前に 18° 傾いた斜面で、上端に小さなひさし。
 
 ### お客さま（予約あり、1 日 0〜5 組くらい）
 1. 端末の前に立つ。スマホや手が近づくと、端末が自動で目を覚ます（上の帯の電極が近づきを検知）。
@@ -38,7 +38,7 @@
 - 音声は端末のフラッシュに保存（番号で再生）。どれを流すかはサーバーが決める。夜は音量を下げる。
 
 ### 呼び出し（インターホン代わり）
-- 正面の丸い **呼び出しボタン**（ステッカー）を触ると、スタッフに通知＋チャイム。
+- 正面の丸い **呼び出しボタン**（くぼみ＋ベルの刻印）を触ると、スタッフに通知＋チャイム。
 - マイクとスピーカーがあるので、将来は会話（通話）もできる設計（ファームは後から）。
 
 ### スタッフ
@@ -58,10 +58,10 @@
 ### 外形・構造
 | 項目 | 値 |
 |---|---|
-| 本体 外形 | 幅 80 × 高さ 149.1 × 奥行 35.2 mm（上端の奥行 23.1） |
+| 本体 外形 | 幅 83 × 高さ 149.1 × 奥行 35.7 mm（上端の奥行 23.6） |
 | 形 | 下は垂直の正面、Z=97.5 mm から上は手前に 18° 傾いた斜面（折れ目は R12 の丸み）、上端にひさし（5 mm） |
-| 壁の厚さ | 2 mm |
-| 台座 | 75.2 × 140.5 × 3 mm。VHB で郵便受けに貼る |
+| 壁の厚さ | 正面・斜面・底 2.5 mm / 左右 3.5 mm（外をがっちり） |
+| 台座 | 75.2 × 140.0 × 3 mm。VHB で郵便受けに貼る |
 | 固定 | 上：台座のフックに本体を掛ける / 下：M3 いたずら防止タッピングねじ 1 本（インサートなし） |
 | 素材 | MJF PA12、グレー、染色・仕上げなし（約 85 g、約 $23） |
 | 防水 | ひさし＋水切り溝、底の水抜き穴、内部に乾燥剤。パッキンなし（湿気がこもるため） |
@@ -70,24 +70,31 @@
 | もの | 場所 | 大きさ |
 |---|---|---|
 | ① NFC ステッカー | 斜面（RYRR30D のアンテナの真正面） | 凹み 40×40 mm、深さ 0.5 |
-| ② 呼び出しボタン ステッカー | 正面 左下（見る人から見て） | 凹み φ18 mm |
-| ③ ロゴ ステッカー | 正面 下（スピーカーの前） | 凹み 50×14 mm |
+| 呼び出しボタン | 正面 左下（見る人から見て） | 指が収まる浅い皿形のくぼみ φ18・深さ 0.6 ＋ ベルの刻印（ステッカー不要） |
+| ② ロゴ ステッカー | 正面 下（スピーカーの前） | 凹み 50×14 mm |
 | LED スリット | 斜面のすぐ下 | 30×1.2 mm（内側に透明フィルム 36×6） |
 | マイクの穴 | ボタンの右 | φ1.2 mm（内側の筒で基板のマイクへ） |
 | スピーカーの音 | 底のスリット（11 本） | |
 
 ### 中の配置（上から）
-1. RYRR30D（NFC モジュール 70×40）：斜面の裏、表面から 4.2 mm。4 本の柱に M2 ねじ。
+1. RYRR30D（NFC モジュール 70×40）：斜面の裏、表面から 4.7 mm。4 本の柱に M2 ねじ。
 2. 自作の基板（70×45）：その下、正面の内側に 1 mm 空けて M2 ねじ 4 本。表は電極だけ、部品は裏。
 3. 電池ボックス（単3×3）：台座側、基板の後ろ。台座のツメで留める。
-4. スピーカー（70×30×17）：いちばん下、両面テープで台に貼る。
+4. スピーカー（70×30×17）：いちばん下、両面テープで台に貼る＋下の受け・左右のガイドで囲む。
+
+### 中の固定・作業のしやすさ
+- RYRR30D・基板の柱は太め（φ6〜6.4）、ねじ穴は外面から 1 mm 残して深く。
+- 基板の下の辺を受ける棚 3 か所（ねじがゆるんでも下がらない）。
+- 結束バンド留め（左右の内壁、基板の下の辺の高さ）：電池・スピーカーの線をまとめる。
+- 乾燥剤ポケット（左の内壁・スピーカーの後ろ、上が開いた箱、シリカゲル 1〜2 g）。
+- 取り付け：上のフック（幅 44 mm）に下側を少し開いて引っ掛け → フックを支点に下側を壁へ押し込む → 下からねじ。この動きで干渉がないことを確認済み。
 
 ### チェック結果
 ```
-本体 外形 W×H×D = 80.0 × 149.1 × 35.2 mm（奥行は金属面から下の垂直面まで。上端は 23.1）、傾斜 18°、折れ目 Z=97.5
-台座 75.2 × 140.5 × 3.0 mm、VHB 面積 / 本体投影 = 89 %
-NFC アンテナ（モジュール表面）～金属: 上端 17.3 / 下端 29.7 mm、～斜面の外面 4.2 mm（ステッカー部 3.7）
-近づき検知の電極（基板の表面）～正面外面 3.0 mm
+本体 外形 W×H×D = 83.0 × 149.1 × 35.7 mm（奥行は金属面から下の垂直面まで。上端は 23.6）、傾斜 18°、折れ目 Z=97.5
+台座 75.2 × 140.0 × 3.0 mm、VHB 面積 / 本体投影 = 85 %
+NFC アンテナ（モジュール表面）～金属: 上端 17.4 / 下端 29.7 mm、～斜面の外面 4.7 mm（ステッカー部 4.2）
+近づき検知の電極（基板の表面）～正面外面 3.5 mm
 設置スペース 90.0×160.0 に収まる: True
 RYRR30D の形: メーカー STEP
 干渉体積 [mm3]（0 が正常）
@@ -299,7 +306,7 @@ USB-C（GT-USB-7051A）の高さは未確認（ケースでは 9 mm と仮定、
 | 乾燥剤 | シリカゲル 小袋 | 未購入 |
 | 透明フィルム | LED 窓（36×6、内側に貼る） | 手持ちで可 |
 | 両面テープ | VHB（台座用・スピーカー用） | |
-| ステッカー | ① NFC 39×39 ② φ17 ③ 49×13（金属なし・屋外用・0.5 mm 以下） | 作成予定 |
+| ステッカー | ① NFC 39×39（金属なし）② ロゴ 49×13（屋外用・0.5 mm 以下） | 作成予定 |
 
 ## 5. 費用の目安
 
@@ -316,11 +323,11 @@ USB-C（GT-USB-7051A）の高さは未確認（ケースでは 9 mm と仮定、
 ### 共通の説明（最初に貼る）
 ```
 A small outdoor NFC reader device mounted on the front of a metal mailbox at a shop entrance, under a carport.
-The device is a matte grey 3D-printed nylon (MJF PA12) box, 80 mm wide, 149 mm tall, 35 mm deep (about the size of a large smartphone standing up, but thicker).
+The device is a sturdy, thick-walled matte grey 3D-printed nylon (MJF PA12) box, 83 mm wide, 149 mm tall, 36 mm deep (about the size of a large smartphone standing up, but thicker).
 Shape: the lower two-thirds is a flat vertical front; the upper third tilts back toward the wall by 18 degrees, forming a slightly angled reading surface, with a small overhanging hood (5 mm) at the very top. Softly rounded edges.
 On the angled upper face: a 40x40 mm square sticker with an NFC / "tap your phone here" icon.
 Just below the angle: a thin horizontal light slit (30 x 1.2 mm) that glows green or red.
-On the vertical front: a round 18 mm sticker with a bell icon (call button, touch-sensitive, no physical button) at the lower left, a tiny microphone pinhole next to it, and a 50x14 mm logo sticker near the bottom. Speaker slots on the underside.
+On the vertical front: a shallow round finger dish (18 mm) with an engraved bell icon (call button, touch-sensitive, no physical button) at the lower left, a tiny microphone pinhole next to it, and a 50x14 mm logo sticker near the bottom. Speaker slots on the underside.
 No screen, no visible screws on the front. Minimal, clean, Japanese small-shop style.
 ```
 
@@ -331,7 +338,7 @@ A customer holds an iPhone showing a wallet pass close to the angled NFC sticker
 
 ### シーン 2：呼び出しボタン
 ```
-A visitor touches the round bell sticker on the front of the device with one finger, like an intercom. Daytime, mailbox at a small Japanese shop entrance, realistic photo.
+A visitor touches the round engraved bell dish on the front of the device with one finger, like an intercom. Daytime, mailbox at a small Japanese shop entrance, realistic photo.
 ```
 
 ### シーン 3：スタッフ側の通知
@@ -347,10 +354,10 @@ Side view of the device stuck on a metal mailbox with double-sided tape, under a
 ### 日本語版（共通）
 ```
 店の入口、カーポートの下にある金属の郵便受けの正面に貼られた、小さな屋外用 NFC リーダー。
-グレーのマットな 3D プリント樹脂の箱。幅 80 mm・高さ 149 mm・奥行 35 mm。
+グレーのマットな 3D プリント樹脂の箱。幅 83 mm・高さ 149 mm・奥行 36 mm、壁が厚くがっちりした印象。
 下の 2/3 は垂直な正面、上の 1/3 は壁側へ 18° 傾いた斜面で、いちばん上に 5 mm の小さなひさし。角は丸い。
 斜面に 40 mm 角の NFC マークのステッカー（「ここにかざす」）。その下に細い横長の光るスリット（緑／赤に光る）。
-正面の左下に直径 18 mm の丸いベルのステッカー（触るだけのタッチボタン）、その横に小さなマイク穴、下の方に 50×14 mm のロゴステッカー。
+正面の左下に直径 18 mm の浅い皿形のくぼみとベルの刻印（触るだけのタッチボタン）、その横に小さなマイク穴、下の方に 50×14 mm のロゴステッカー。
 画面なし、正面にねじは見えない。シンプルで清潔な、日本の小さなお店の雰囲気。
 ```
 

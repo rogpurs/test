@@ -34,20 +34,21 @@ SPACE_W, SPACE_H = 90.0, 160.0      # 郵便受け正面の空き（設置スペ
 
 VHB_T = 1.1
 BASE_T = 3.0
-WALL = 2.0
+WALL = 2.5
 FIT = 0.4                            # はめ合いすき間
 SB = 0.6                             # 本体のふち（スカート）後端と台座裏面の距離（金属に触れない）
 
-BODY_W = 80.0
+SIDE_WALL = 3.5                      # 左右の壁（外側をがっちり。中の幅は変えない）
+BODY_W = 2 * (38.0 + SIDE_WALL)
 FILLET = 1.2
 
-INNER_HW = BODY_W / 2 - WALL
+INNER_HW = BODY_W / 2 - SIDE_WALL
 
 # --- 形（最初の案と同じ：上＝18°傾斜＋ひさし、下＝垂直の箱） ---
 TILT_DEG = 18.0
 HOOD_H, HOOD_OVER, HOOD_EDGE = 5.0, 3.0, 2.0
 CREASE_R = 12.0
-YFT = 19.0                           # 正面上端（傾斜の上端）の Y
+YFT = 19.5                           # 正面上端（傾斜の上端）の Y
 Z_SE = 97.5                          # 傾斜と垂直面の折れ目の Z
 S_MOD_TOP = 4.0                      # 傾斜の上端 ～ モジュール上端（斜面方向）
 S_SLOPE_END = 49.0                   # 傾斜の長さ
@@ -80,7 +81,7 @@ PCB_INFO = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)
 MIC_HOLE_D, MIC_TUBE_OD = 1.6, 4.0   # マイクの音の穴（正面）＋ 基板の表まで届く筒（音がケース内に回らない）
 BTN_DISH_D, BTN_DISH_DEPTH = 18.0, 0.6   # タッチボタン：指が収まる浅い皿形のくぼみ（ステッカー不要）
 BTN_ICON_DEPTH = 0.3                 # くぼみの底に彫るベルのマーク
-SIDE_FILLET = 2.5                    # 側面まわりの角の丸み
+SIDE_FILLET = 3.0                    # 側面まわりの角の丸み
 TIE_W, TIE_T = 3.0, 1.5              # 結束バンドの通し穴（2.5mm 幅のバンド用）
 TIE_Z = 43.0                         # 結束バンド留めの高さ（基板の下の辺〜スピーカーの上のすき間）
 PCB_HOLES = [(-31.5, -18.5), (31.5, -18.5), (-31.5, 18.5), (31.5, 18.5)]   # 基板中心から
@@ -102,7 +103,7 @@ SPK_TAPE = 1.0                       # 両面テープ（VHB 等）の厚み
 Y_SPK_FACE = Y_IN - SPK_GAP
 
 # --- 上フック（台座：腕 + 立ち上がり / 本体：垂れ壁） ---
-HOOK_W = 34.0
+HOOK_W = 44.0
 HOOK_SLOT = 4.0
 HOOK_RIB_BACK = 0.4
 HOOK_RIB_T = 2.2
@@ -318,17 +319,20 @@ def make_body():
     # RYRR30D の柱（斜面の内面から 2.2mm、M2 下穴）
     for mx, my in MOD_HOLES:
         ss, x = mod_sx(mx, my)
-        body = body.union(slope_cyl(ss, x, 2.6, K_MF, WALL - 0.3))
-        body = body.cut(slope_cyl(ss, x, MOD_SCREW_PILOT / 2, K_MF + 0.1, K_MF - 3.6))
+        body = body.union(slope_cyl(ss, x, 3.0, K_MF, WALL - 0.3))
+        body = body.cut(slope_cyl(ss, x, MOD_SCREW_PILOT / 2, K_MF + 0.1, 1.0))   # 外面から 1mm 残して深く
 
     # 自分たちの基板の柱（1.0mm、M2 下穴）
     for dx, dz in PCB_HOLES:
-        body = body.union(cyl_y(dx, PCB_ZC + dz, 2.6, Y_PCB_FACE, Y_IN + 0.01))
-        body = body.cut(cyl_y(dx, PCB_ZC + dz, MOD_SCREW_PILOT / 2, Y_PCB_FACE - 0.1, Y_PCB_FACE + 2.6))
+        body = body.union(cyl_y(dx, PCB_ZC + dz, 3.2, Y_PCB_FACE, Y_IN + 0.01))
+        body = body.cut(cyl_y(dx, PCB_ZC + dz, MOD_SCREW_PILOT / 2, Y_PCB_FACE - 0.1, Y_FRONT - 1.0))
+    # 基板の下の辺を受ける棚（ねじがゆるんでも基板が下がらない）
+    for x in (-32.0, 0.0, 32.0):
+        body = body.union(box(x - 3, x + 3, Y_PCB_FACE - PCB_T - 1.5, Y_IN + 0.01, PCB_Z0 - 2.5, PCB_Z0 - 0.3))
 
     # スピーカー：両面テープの台（四隅の耳）+ 下の受け + 音の小部屋の仕切り（上と左右）
     for dx, dz in SPK_PADS:
-        body = body.union(cyl_y(dx, SPK_ZC + dz, 3.5, Y_SPK_FACE + SPK_TAPE, Y_IN + 0.01))
+        body = body.union(cyl_y(dx, SPK_ZC + dz, 5.0, Y_SPK_FACE + SPK_TAPE, Y_IN + 0.01))
     for sx in (-1, 1):
         body = body.union(box(sx * 30 - 2, sx * 30 + 2, Y_SPK_FACE - 10, Y_SPK_FACE + 0.01,
                               WALL - 0.01, SPK_Z0 - 0.3))
@@ -338,6 +342,11 @@ def make_body():
     for s in (-1, 1):
         r = box(hw, hw + 1.2, Y_SPK_FACE + 0.2, Y_IN + 0.01, WALL - 0.01, SPK_Z0 + SPK_H + 1.6)
         body = body.union(r if s > 0 else r.mirror("YZ"))
+    # スピーカーの左右ガイド（横ずれ・脱落を防ぐ。テープ＋下の受け＋左右で囲む）
+    for sx in (-1, 1):
+        g = box(SPK_W / 2 + 0.4, INNER_HW + 0.01, Y_SPK_FACE - 12, Y_SPK_FACE, SPK_Z0 + 5, SPK_Z0 + SPK_H - 5)
+        body = body.union(g if sx > 0 else g.mirror("YZ"))
+
     # 底の音の出口（スリット。前の小部屋の真下）
     for i in range(11):
         x = -25.0 + 5.0 * i

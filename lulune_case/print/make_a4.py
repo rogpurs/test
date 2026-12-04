@@ -61,8 +61,8 @@ nx, nz = F(xa, C.fp(ss, 0, xa)[2])
 T(nx, nz, "① NFC\n40×40", 7, ha="center", va="center", color="#c0392b")
 # ボタン・マイク・LED・ロゴ
 bx, bz = C.pcb_xz(*C.PCB_INFO["btn"])
-ax.add_patch(Circle(F(bx, bz), C.BTN_STICKER_D / 2, **ST))
-T(*F(bx, bz), "② ボタン\nφ18", 6.5, ha="center", va="center", color="#c0392b")
+ax.add_patch(Circle(F(bx, bz), C.BTN_DISH_D / 2, fill=False, lw=LW, ec="#555"))
+T(*F(bx, bz), "ボタン\nくぼみ φ18\nベル刻印", 6, ha="center", va="center", color="#555")
 mx, mz = C.pcb_xz(C.PCB_INFO["mic"][0], C.PCB_INFO["mic"][1] + C.PCB_INFO["mic_port_dy"])
 ax.add_patch(Circle(F(mx, mz), C.MIC_HOLE_D / 2, fill=True, color="k"))
 T(F(mx, mz)[0] + 2, F(mx, mz)[1] - 1, "マイク穴（ふさがない）", 5.5, va="center")
@@ -72,7 +72,7 @@ T(lx, lz + 2, "LED スリット", 5.5, ha="center")
 ox, oz = F(0, C.SPK_ZC)
 lw_, lh_ = C.LOGO_STICKER
 ax.add_patch(FancyBboxPatch((ox - lw_ / 2, oz - lh_ / 2), lw_, lh_, boxstyle="round,pad=0,rounding_size=3", **ST))
-T(ox, oz, "③ ロゴ 50×14", 7, ha="center", va="center", color="#c0392b")
+T(ox, oz, "② ロゴ 50×14", 7, ha="center", va="center", color="#c0392b")
 T(CX, Z0 - 6, f"正面  幅 {bw:.0f} × 高さ {bh:.0f} mm", 8, ha="center")
 
 # ---------- 側面図（左が壁） ----------
@@ -92,11 +92,10 @@ T(KX + 12, 257.5, "凹みより 0.5mm 小さい寸法", 6, ha="center")
 s1 = C.NFC_STICKER - 1
 ax.add_patch(FancyBboxPatch((KX + 12 - s1 / 2, 210), s1, s1, boxstyle="round,pad=0,rounding_size=5", fill=False, lw=LW))
 T(KX + 12, 210 + s1 / 2, f"① NFC\n{s1:.0f}×{s1:.0f}\n金属なし", 7, ha="center", va="center")
-ax.add_patch(Circle((KX + 12, 190), (C.BTN_STICKER_D - 1) / 2, fill=False, lw=LW))
-T(KX + 12, 190, f"② φ{C.BTN_STICKER_D - 1:.0f}\n金属なし", 6.5, ha="center", va="center")
+T(KX + 12, 190, "ボタンは本体に\nくぼみ＋ベルを刻印\n（ステッカー不要）", 6.5, ha="center", va="center")
 l1, l2 = lw_ - 1, lh_ - 1
 ax.add_patch(FancyBboxPatch((KX + 12 - l1 / 2, 160), l1, l2, boxstyle="round,pad=0,rounding_size=3", fill=False, lw=LW))
-T(KX + 12, 160 + l2 / 2, f"③ {l1:.0f}×{l2:.0f}", 7, ha="center", va="center")
+T(KX + 12, 160 + l2 / 2, f"② ロゴ {l1:.0f}×{l2:.0f}", 7, ha="center", va="center")
 T(KX + 12, 150, "LED 窓フィルム\n（内側・透明）36×6", 6, ha="center", va="top")
 ax.add_patch(Rectangle((KX + 12 - 18, 136), 36, 6, fill=False, lw=LW, ls=":"))
 
@@ -106,7 +105,7 @@ for x in range(12, 113, 10):
     ax.plot([x, x], [70, 72 if (x - 12) % 50 else 74], lw=0.8, color="k")
 T(62, 64, "← 100 mm（印刷後に定規で確認） →", 7, ha="center")
 notes = ["赤い点線＝ステッカーを貼る凹み（深さ 0.5mm）",
-         "①②は金属（箔・アルミ・メタリック）を使わない → NFC とタッチが効かなくなる",
+         "①は金属（箔・アルミ・メタリック）を使わない → NFC が効かなくなる",
          "厚さ 0.5mm 以下、屋外用（耐水・UV カット）",
          "正面図の①は斜面にあるので、正面から見ると縦が少し短く（38mm）見えます"]
 for i, s in enumerate(notes):
