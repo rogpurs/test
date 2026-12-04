@@ -20,3 +20,6 @@ for k in ("body", "base", "module", "pcb", "pcb_parts", "battery", "speaker"):
     open(os.path.join(pv, k + ".json"), "w").write(
         '{"tris": %d, "pos": "%s"}' % (len(tris), base64.b64encode(data).decode()))
 print("ok")
+# 詳しい形（色つき）で スピーカー・電池・基板・部品 を上書き＋ケーブル
+import runpy  # noqa: E402
+runpy.run_path(os.path.join(L.HERE, "preview_r30", "make_detail.py"), run_name="__main__")
