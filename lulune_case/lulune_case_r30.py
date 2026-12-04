@@ -78,7 +78,7 @@ PCB_Z0 = 48.5
 PCB_GAP = 1.0                        # 正面内面 ～ 基板の表面（表は銅の電極だけ）
 # 裏の部品の外形と高さ（pcb/parts3d.py が基板から書き出す）・マイク・ボタン・LED の位置
 PCB_INFO = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "pcb", "parts_3d.json")))
-MIC_HOLE_D, MIC_TUBE_OD = 1.6, 4.0   # マイクの音の穴（正面）＋ 基板の表まで届く筒（音がケース内に回らない）
+MIC_HOLE_D, MIC_TUBE_OD = 1.6, 5.0   # マイクの音の穴（正面）＋ 基板の表まで届く筒（音がケース内に回らない）
 BTN_DISH_D, BTN_DISH_DEPTH = 18.0, 0.6   # タッチボタン：指が収まる浅い皿形のくぼみ（ステッカー不要）
 BTN_ICON_DEPTH = 0.5                 # くぼみの底に彫るベルのマーク
 SIDE_FILLET = 1.0                    # 側面まわりの角の丸み（ひさしの縁が 3mm なので 1.0 が上限。大きいと形が壊れる）
@@ -89,7 +89,7 @@ Y_PCB_FACE = Y_IN - PCB_GAP
 BAT_W, BAT_H, BAT_T = 58.0, 47.0, 15.0
 BAT_CLR = 0.4
 BAT_Z0 = 47.5
-BAT_ARM_T, BAT_ARM_W, BAT_LIP = 1.5, 8.0, 0.8
+BAT_ARM_T, BAT_ARM_W, BAT_LIP = 2.0, 8.0, 0.8
 BAT_ARM_Z = (BAT_Z0 + 10.0, BAT_Z0 + BAT_H - 10.0)
 
 # --- スピーカー（uxcell 70×30×17、PH2.0 付き。穴位置は仮 → 実測で直す） ---
@@ -242,7 +242,7 @@ def make_base():
     # 下ボス（M3 タッピングのいたずら防止ねじを下からねじ込む。インサート不要）
     boss = box(-BOSS_W / 2, BOSS_W / 2, BASE_T - 0.01, BASE_T + BOSS_D, BASE_Z0, BASE_Z0 + BOSS_H)
     base = base.union(safe_fillet(boss, "|Z and >Y", 2.0))
-    base = base.cut(cyl_z(0, BOSS_Y, TAP_PILOT / 2, BASE_Z0 - 1, BASE_Z0 + BOSS_H - 0.8))
+    base = base.cut(cyl_z(0, BOSS_Y, TAP_PILOT / 2, BASE_Z0 - 1, BASE_Z0 + BOSS_H + 1))
 
     # 反り止めのリブ（広い平らな板は縮みで反りやすい → 左右に縦のリブ）
     for sx in (-1, 1):
@@ -256,10 +256,10 @@ def make_base():
     for sgn in (-1, 1):
         for zc in BAT_ARM_Z:
             z0 = zc - BAT_ARM_W / 2
-            a = box(gx, gx + BAT_ARM_T, BASE_T - 0.01, yt + 1.6, z0, z0 + BAT_ARM_W)
+            a = box(gx, gx + BAT_ARM_T, BASE_T - 0.01, yt + 2.2, z0, z0 + BAT_ARM_W)
             lp = (cq.Workplane("XY", origin=(0, 0, z0))
-                  .polyline([(gx + 0.01, yt), (gx - BAT_LIP, yt), (gx - BAT_LIP, yt + 0.8),
-                             (gx, yt + 1.6)]).close().extrude(BAT_ARM_W))
+                  .polyline([(gx + 0.01, yt), (gx - BAT_LIP, yt), (gx - BAT_LIP, yt + 1.2),
+                             (gx, yt + 2.2)]).close().extrude(BAT_ARM_W))
             a = a.union(lp)
             if sgn < 0:
                 a = a.mirror("YZ")
@@ -338,8 +338,8 @@ def make_body():
     # 底の音の出口（スリット。前の小部屋の真下）
     for i in range(11):
         x = -25.0 + 5.0 * i
-        body = body.cut(cq.Workplane("XY", origin=(x, (Y_SPK_FACE + Y_IN) / 2 - 1.5, -1))
-                        .slot2D(8.0, 1.6, angle=90).extrude(WALL + 2))
+        body = body.cut(cq.Workplane("XY", origin=(x, (Y_SPK_FACE + Y_IN) / 2 - 2.0, -1))
+                        .slot2D(7.0, 1.6, angle=90).extrude(WALL + 2))
 
     # 水抜き（底の後ろ側＝台座の真下、左右の角）
     for x in (-INNER_HW + 4, -14, 14, INNER_HW - 4):
@@ -358,6 +358,7 @@ def make_body():
     rs = (rr * rr + dd * dd) / (2 * dd)
     body = body.cut(cq.Workplane("XY").sphere(rs).translate((bx, Y_FRONT - dd + rs, bz)))
     body = body.cut(bell_icon(bx, bz, Y_FRONT - dd - BTN_ICON_DEPTH))
+    body = body.union(cyl_y(bx, bz, rr + 0.5, Y_IN - 0.5, Y_IN + 0.01))   # 裏の当て板 0.5mm
 
     # ステッカー凹み：NFC マーク（斜面・アンテナの真正面）/ ロゴ（スピーカーの前）
     ax0, ax1, ay0, ay1 = MOD_ANT
