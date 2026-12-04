@@ -1,0 +1,18 @@
+Lulune 基板（v8・70×45mm・2層）EasyEDA Pro での仕上げ手順
+
+■ 中身
+- lulune_board.kicad_pro / .kicad_sch / .kicad_pcb ... KiCad プロジェクト（部品配置・ネジ穴・GND ベタ・電極まで済み、配線だけ未）
+- lulune_board_BOM.csv / lulune_board_CPL.csv ... 部品表と実装位置（JLCPCB 実装用・LCSC 番号入り）
+- lulune_board_placement.png / lulune_board_front.png ... 配置図（裏＝部品面 / 表＝電極面）
+
+■ 手順
+1. EasyEDA Pro → ファイル → インポート → KiCad → この zip を選ぶ
+2. 配線前に「禁止領域」を確認（無ければ表層 F.Cu に作る）
+   - 表の上の帯（近づき検知の電極）と左下の丸（タッチボタン）の上は、ほかの線・ビアを通さない
+   - ESP32 のアンテナの下（表から見て右端の中ほど、幅 7×高さ 20mm）は両面とも線・ベタ禁止（KiCad では設定済み）
+3. 配線幅：電源系（VBUS, VBAT, BAT_IN, +3V3, GND, BST_IN, BST_SW, NFC_5V, SPK+, SPK-）は 0.4mm、それ以外 0.2mm、間隔 0.15mm
+4. 自動配線（Auto Router）→ 線はなるべく裏（B.Cu＝部品面）に。表は電極を避けて最小限
+5. 銅箔を再生成（GND ベタ・電極）→ DRC エラー 0 を確認
+6. JLCPCB に発注：PCB 1.6mm・2層・緑（色は自由）、SMT 実装は「裏面（Bottom）」
+   - 部品はすべて裏面。BOM/CPL は EasyEDA から出したものを使う（この CSV は確認用）
+   - J5/J6（テストパッド）とネジ穴は実装不要
