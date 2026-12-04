@@ -11,7 +11,8 @@ Lulune 基板（v8・70×45mm・2層）EasyEDA Pro での仕上げ手順
    - NO_ROUTE_PROX / NO_ROUTE_BTN：表の電極の上は線を通さない
    - ESP32 のアンテナの下（表から見て右端の中ほど、幅 7×高さ 20mm）は両面とも線・ベタ禁止（KiCad では設定済み）
 3. 配線幅：電源系（VBUS, VBAT, BAT_IN, +3V3, GND, BST_IN, BST_SW, NFC_5V, SPK+, SPK-）は 0.4mm、それ以外 0.2mm、間隔 0.15mm
-4. 自動配線（Auto Router）→ 線はなるべく裏（B.Cu＝部品面）に。表は電極を避けて最小限
+4. 細かい所（USB-C の D+/D-、温湿度センサー U7 のまわり）は配線済み・固定。自動配線では「既存の配線を残す」で
+   自動配線（Auto Router）→ 線はなるべく裏（B.Cu＝部品面）に。表は電極を避けて最小限
 5. 銅箔を再生成（GND ベタ・電極）→ DRC エラー 0 を確認
 6. JLCPCB に発注：PCB 1.6mm・2層・緑（色は自由）、SMT 実装は「裏面（Bottom）」
    - 部品はすべて裏面。BOM/CPL は EasyEDA から出したものを使う（この CSV は確認用）

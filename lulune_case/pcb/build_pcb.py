@@ -211,6 +211,38 @@ def electrode_keepouts(board):
                           for i in range(32)], "NO_ROUTE_BTN")
 
 
+def preroute(board):
+    """自動配線が通せない細かい所だけ先に配線して固定（USB-C の D+/D- の交差、SHT40 のまわり）"""
+    B, F = pcbnew.B_Cu, pcbnew.F_Cu
+    n = board.FindNet
+    # USB-C：DN は上下の列のすき間を斜めに（裏）、DP はビア 2 個で表を通す
+    dn, dp = n("USB_DN"), n("USB_DP")
+    add_seg(board, (26.62, 22.76), (26.62, 22.30), 0.2, B, dn)
+    add_seg(board, (26.62, 22.30), (27.41, 21.70), 0.2, B, dn)
+    add_seg(board, (27.41, 21.70), (27.41, 21.24), 0.2, B, dn)
+    # （ピンの真上下はコネクタの突起の禁止域なので、横へ逃がしてからビア）
+    for a, b in (((27.41, 22.76), (27.41, 23.50)), ((27.41, 23.50), (28.0, 23.50)), ((28.0, 23.50), (28.3, 24.3)),
+                 ((26.62, 21.24), (26.62, 20.50)), ((26.62, 20.50), (26.0, 20.50)), ((26.0, 20.50), (25.7, 19.7))):
+        add_seg(board, a, b, 0.15, B, dp)
+    add_via(board, (28.3, 24.3), dp)
+    add_via(board, (25.7, 19.7), dp)
+    add_seg(board, (28.3, 24.3), (25.7, 19.7), 0.2, F, dp)
+    # SHT40（U7）：本体の下は禁止域なのでピンの外側の端から。SDA は C44 の上を通って R9、SCL は C44 の下 → R9 と R10 の間 → R10
+    sda, scl, v33 = n("I2C_SDA"), n("I2C_SCL"), n("+3V3")
+    for a, b in (((20.9, 2.9), (21.5, 3.5)), ((21.5, 3.5), (21.5, 3.7)), ((21.5, 3.7), (23.3, 3.7)), ((23.3, 3.7), (23.3, 5.51)),
+                 ((23.3, 5.51), (24.0, 5.51))):
+        add_seg(board, a, b, 0.2, B, sda)
+    for a, b in (((20.9, 2.1), (20.9, 1.0)), ((20.9, 1.0), (24.6, 1.0)), ((24.6, 1.0), (24.6, 5.0)),
+                 ((24.6, 5.0), (25.2, 5.51))):
+        add_seg(board, a, b, 0.2, B, scl)
+    # 3V3：U7 の 3 番 → ビア → 表 → ビア → C44
+    add_seg(board, (19.1, 2.1), (18.4, 2.1), 0.25, B, v33)
+    add_via(board, (18.4, 2.1), v33)
+    add_seg(board, (18.4, 2.1), (21.65, 1.95), 0.3, F, v33)
+    add_via(board, (21.65, 1.95), v33)
+    add_seg(board, (21.65, 1.95), (22.5, 2.02), 0.3, B, v33)
+
+
 def copper_zone(board, layer, net, pts):
     z = pcbnew.ZONE(board)
     z.SetLayer(layer)
@@ -298,6 +330,7 @@ def place():
     x0, x1, y0, y1 = D.ESP_KEEPOUT
     rule_area(board, x0, x1, y0, y1, "ESP32_ANTENNA", tracks=True, vias=True, pour=True)
     electrode_keepouts(board)
+    preroute(board)
     gnd = get_net(board, "GND")
     gnd_zone(board, pcbnew.B_Cu, gnd)
     # 表面＝静電センサーの電極だけ（GND ベタは置かない：感度が落ちるため）
