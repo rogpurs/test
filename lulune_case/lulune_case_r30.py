@@ -33,12 +33,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SPACE_W, SPACE_H = 90.0, 160.0      # 郵便受け正面の空き（設置スペース）
 
 VHB_T = 1.1
-BASE_T = 3.0
-WALL = 2.5
+BASE_T = 2.5
+WALL = 2.0
 FIT = 0.4                            # はめ合いすき間
 SB = 0.6                             # 本体のふち（スカート）後端と台座裏面の距離（金属に触れない）
 
-SIDE_WALL = 3.5                      # 左右の壁（外側をがっちり。中の幅は変えない）
+SIDE_WALL = 2.5                      # 左右の壁（中の幅は変えない）
 BODY_W = 2 * (38.0 + SIDE_WALL)
 FILLET = 1.2
 
@@ -343,7 +343,7 @@ def make_body():
 
     # 水抜き（底の後ろ側＝台座の真下、左右の角）
     for x in (-INNER_HW + 4, -14, 14, INNER_HW - 4):
-        body = body.cut(cq.Workplane("XY", origin=(x, SB + 1.6, -1)).slot2D(5.0, 1.6).extrude(WALL + 2))
+        body = body.cut(cq.Workplane("XY", origin=(x, SB + 2.8, -1)).slot2D(5.0, 1.6).extrude(WALL + 2))
 
     # LED スリット（裏から透明フィルムをテープで貼る）
     body = body.cut(front_wp(Y_IN - 1, 0, LED_Z).rect(SLIT_L, SLIT_W).extrude(WALL + 2))
