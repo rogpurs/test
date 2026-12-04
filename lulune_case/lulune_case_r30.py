@@ -294,8 +294,6 @@ def make_body():
              .extrude(2 * INNER_HW).translate((-INNER_HW, 0, 0)))
     body = body.cut(inner)
     body = body.cut(box(-INNER_HW, INNER_HW, -5, SB + WALL + 0.5, WALL, top_in(SB + WALL + 0.5)))
-    # ひさしの下の水切り溝
-    body = body.cut(box(-BODY_W / 2 - 1, BODY_W / 2 + 1, Y_HOOD - 2.2, Y_HOOD - 1.2, ZFT - 0.01, ZFT + 1.0))
 
     # 合わせ面（台座の前面が当たる座面）：上辺 + 左右
     body = body.union(box(-INNER_HW - 0.01, INNER_HW + 0.01, BASE_T, BASE_T + LEDGE_D,
@@ -318,12 +316,12 @@ def make_body():
     for mx, my in MOD_HOLES:
         ss, x = mod_sx(mx, my)
         body = body.union(slope_cyl(ss, x, 3.0, K_MF, WALL - 0.3))
-        body = body.cut(slope_cyl(ss, x, MOD_SCREW_PILOT / 2, K_MF + 0.1, 1.0))   # 外面から 1mm 残して深く
+        body = body.cut(slope_cyl(ss, x, MOD_SCREW_PILOT / 2, K_MF + 0.1, 1.5))   # 外面から 1.5mm 残して深く
 
     # 自分たちの基板の柱（1.0mm、M2 下穴）
     for dx, dz in PCB_HOLES:
         body = body.union(cyl_y(dx, PCB_ZC + dz, 3.2, Y_PCB_FACE, Y_IN + 0.01))
-        body = body.cut(cyl_y(dx, PCB_ZC + dz, MOD_SCREW_PILOT / 2, Y_PCB_FACE - 0.1, Y_FRONT - 1.0))
+        body = body.cut(cyl_y(dx, PCB_ZC + dz, MOD_SCREW_PILOT / 2, Y_PCB_FACE - 0.1, Y_FRONT - 1.5))
 
     # スピーカー：両面テープの台（四隅の耳）+ 下の受け + 音の小部屋の仕切り（上と左右）
     for dx, dz in SPK_PADS:
@@ -332,10 +330,10 @@ def make_body():
         body = body.union(box(sx * 30 - 2, sx * 30 + 2, Y_SPK_FACE - 10, Y_SPK_FACE + 0.01,
                               WALL - 0.01, SPK_Z0 - 0.3))
     hw = SPK_W / 2 + 0.6
-    body = body.union(box(-hw - 1.2, hw + 1.2, Y_SPK_FACE + 0.2, Y_IN + 0.01,
-                          SPK_Z0 + SPK_H + 0.4, SPK_Z0 + SPK_H + 1.6))
+    body = body.union(box(-hw - 2.0, hw + 2.0, Y_SPK_FACE + 0.2, Y_IN + 0.01,
+                          SPK_Z0 + SPK_H + 0.4, SPK_Z0 + SPK_H + 2.4))
     for s in (-1, 1):
-        r = box(hw, hw + 1.2, Y_SPK_FACE + 0.2, Y_IN + 0.01, WALL - 0.01, SPK_Z0 + SPK_H + 1.6)
+        r = box(hw, hw + 2.0, Y_SPK_FACE + 0.2, Y_IN + 0.01, WALL - 0.01, SPK_Z0 + SPK_H + 2.4)
         body = body.union(r if s > 0 else r.mirror("YZ"))
     # 底の音の出口（スリット。前の小部屋の真下）
     for i in range(11):
