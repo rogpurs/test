@@ -96,7 +96,7 @@ T(KX + 12, 190, "ボタンは本体に\nくぼみ＋ベルを刻印\n（ステ�
 l1, l2 = lw_ - 1, lh_ - 1
 ax.add_patch(FancyBboxPatch((KX + 12 - l1 / 2, 160), l1, l2, boxstyle="round,pad=0,rounding_size=3", fill=False, lw=LW))
 T(KX + 12, 160 + l2 / 2, f"② ロゴ {l1:.0f}×{l2:.0f}", 7, ha="center", va="center")
-T(KX + 12, 150, "LED 窓フィルム\n（内側・透明）36×6", 6, ha="center", va="top")
+T(KX + 12, 150, "LED 透明フィルム\n（裏からテープで）36×6", 6, ha="center", va="top")
 ax.add_patch(Rectangle((KX + 12 - 18, 136), 36, 6, fill=False, lw=LW, ls=":"))
 
 # ---------- 100mm の確認線・注意 ----------

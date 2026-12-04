@@ -82,8 +82,6 @@ MIC_HOLE_D, MIC_TUBE_OD = 1.6, 4.0   # マイクの音の穴（正面）＋ 基�
 BTN_DISH_D, BTN_DISH_DEPTH = 18.0, 0.6   # タッチボタン：指が収まる浅い皿形のくぼみ（ステッカー不要）
 BTN_ICON_DEPTH = 0.3                 # くぼみの底に彫るベルのマーク
 SIDE_FILLET = 3.0                    # 側面まわりの角の丸み
-TIE_W, TIE_T = 3.0, 1.5              # 結束バンドの通し穴（2.5mm 幅のバンド用）
-TIE_Z = 43.0                         # 結束バンド留めの高さ（基板の下の辺〜スピーカーの上のすき間）
 PCB_HOLES = [(-31.5, -18.5), (31.5, -18.5), (-31.5, 18.5), (31.5, 18.5)]   # 基板中心から
 Y_PCB_FACE = Y_IN - PCB_GAP
 
@@ -129,7 +127,6 @@ NFC_STICKER = 40.0
 LOGO_STICKER = (50.0, 14.0)
 LED_Z = PCB_Z0 + PCB_H - 4.0         # LED の高さ（基板の上の方）
 SLIT_L, SLIT_W = 30.0, 1.5
-LED_WIN_L, LED_WIN_W = 36.0, 6.0
 
 
 # =====================================================================
@@ -326,9 +323,6 @@ def make_body():
     for dx, dz in PCB_HOLES:
         body = body.union(cyl_y(dx, PCB_ZC + dz, 3.2, Y_PCB_FACE, Y_IN + 0.01))
         body = body.cut(cyl_y(dx, PCB_ZC + dz, MOD_SCREW_PILOT / 2, Y_PCB_FACE - 0.1, Y_FRONT - 1.0))
-    # 基板の下の辺を受ける棚（ねじがゆるんでも基板が下がらない）
-    for x in (-32.0, 0.0, 32.0):
-        body = body.union(box(x - 3, x + 3, Y_PCB_FACE - PCB_T - 1.5, Y_IN + 0.01, PCB_Z0 - 2.5, PCB_Z0 - 0.3))
 
     # スピーカー：両面テープの台（四隅の耳）+ 下の受け + 音の小部屋の仕切り（上と左右）
     for dx, dz in SPK_PADS:
@@ -342,11 +336,6 @@ def make_body():
     for s in (-1, 1):
         r = box(hw, hw + 1.2, Y_SPK_FACE + 0.2, Y_IN + 0.01, WALL - 0.01, SPK_Z0 + SPK_H + 1.6)
         body = body.union(r if s > 0 else r.mirror("YZ"))
-    # スピーカーの左右ガイド（横ずれ・脱落を防ぐ。テープ＋下の受け＋左右で囲む）
-    for sx in (-1, 1):
-        g = box(SPK_W / 2 + 0.4, INNER_HW + 0.01, Y_SPK_FACE - 12, Y_SPK_FACE, SPK_Z0 + 5, SPK_Z0 + SPK_H - 5)
-        body = body.union(g if sx > 0 else g.mirror("YZ"))
-
     # 底の音の出口（スリット。前の小部屋の真下）
     for i in range(11):
         x = -25.0 + 5.0 * i
@@ -357,9 +346,8 @@ def make_body():
     for x in (-INNER_HW + 4, -14, 14, INNER_HW - 4):
         body = body.cut(cq.Workplane("XY", origin=(x, SB + 1.6, -1)).slot2D(5.0, 1.6).extrude(WALL + 2))
 
-    # LED スリット + 裏の窓（透明フィルムを貼る凹み）
+    # LED スリット（裏から透明フィルムをテープで貼る）
     body = body.cut(front_wp(Y_IN - 1, 0, LED_Z).rect(SLIT_L, SLIT_W).extrude(WALL + 2))
-    body = body.cut(front_wp(Y_IN - 0.5, 0, LED_Z).rect(LED_WIN_L, LED_WIN_W).extrude(1.0))
 
     # マイク：正面の小穴 + 内側の筒（基板の表、マイクの音の穴を囲む）
     mx, mz = pcb_xz(PCB_INFO["mic"][0], PCB_INFO["mic"][1] + PCB_INFO["mic_port_dy"])
@@ -371,17 +359,6 @@ def make_body():
     rs = (rr * rr + dd * dd) / (2 * dd)
     body = body.cut(cq.Workplane("XY").sphere(rs).translate((bx, Y_FRONT - dd + rs, bz)))
     body = body.cut(bell_icon(bx, bz, Y_FRONT - dd - BTN_ICON_DEPTH))
-
-    # 結束バンド留め（左右の内壁、基板の下の辺の高さ）：電池・スピーカーの線をまとめる
-    for sx in (-1, 1):
-        t = box(INNER_HW - 3.5, INNER_HW + 0.01, 14.0, 20.0, TIE_Z - 1.5, TIE_Z + 1.5)
-        t = t.cut(box(INNER_HW - 2.5, INNER_HW - 2.5 + TIE_T, 17.0 - TIE_W / 2, 17.0 + TIE_W / 2, TIE_Z - 3, TIE_Z + 3))
-        body = body.union(t if sx > 0 else t.mirror("YZ"))
-
-    # 乾燥剤ポケット（左の内壁・スピーカーの後ろ。上が開いた箱、シリカゲル 1〜2g の小袋用）
-    pk = box(10.0, INNER_HW + 0.01, 4.0, 11.5, 14.0, 34.0)
-    pk = pk.cut(box(11.2, INNER_HW + 0.02, 5.2, 10.3, 15.2, 35.0))
-    body = body.union(pk)
 
     # ステッカー凹み：NFC マーク（斜面・アンテナの真正面）/ ロゴ（スピーカーの前）
     ax0, ax1, ay0, ay1 = MOD_ANT
