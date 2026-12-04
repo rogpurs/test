@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lulune ケース 3D</title>
+<style>
+/* VOICE: 静かな製品の検討用ビューア
+   IDEA: 作業机の上で手に取って回す試作品
+   PICTURE: 画面いっぱいの 3D モデル
+   COLOUR and TYPE: 白い机・黒い本体・部品の色だけ / Noto Sans JP
+   LAYOUT: 上に名前、下に表示切替のボタン列、残りは全部モデル */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#16181a);--ink:light-dark(#1c1f1e,#eceeed);--mute:light-dark(#5d6461,#a3aaa7);--btn:light-dark(#fff,#24282a);--line:light-dark(#d6d9d7,#3a3f41);--on:#1f6feb}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans JP",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+header{padding:12px 16px 6px}
+h1{margin:0;font-size:19px;line-height:1.2}
+#info{margin:4px 0 0;color:var(--mute);font-size:13px}
+#stage{position:relative;flex:1}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px}
+#legend{position:absolute;left:12px;top:8px;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);pointer-events:none}
+#legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
+nav button{min-height:44px;border:1px solid var(--line);background:var(--btn);color:var(--ink);border-radius:10px;font:600 14px/1.2 inherit;cursor:pointer}
+nav button[aria-pressed=true]{background:var(--on);border-color:var(--on);color:#fff}
+nav button:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+#hint{position:absolute;right:12px;bottom:8px;font-size:12px;color:var(--mute);pointer-events:none}
+</style></head><body>
+<header><h1>Lulune ケース（RYRR30D 版）</h1><p id="info">指でドラッグで回転、2 本指で拡大・移動</p></header>
+<div id="stage"><div id="load">読み込み中…</div>
+<div id="legend"></div><div id="hint">ダブルタップで向きを戻す</div></div>
+<nav>
+<button id="b-ext" aria-pressed="true">外観</button>
+<button id="b-inside" aria-pressed="false">中身</button>
+<button id="b-explode" aria-pressed="false">分解</button>
+<button id="b-section" aria-pressed="false">断面</button>
+</nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const PARTS=[
+ {k:'body',n:'本体',c:0x2b312e},{k:'base',n:'台座',c:0x7d8b85},{k:'module',n:'RYRR30D',c:0x2f62b5},
+ {k:'pcb',n:'基板',c:0x2e9a5c},{k:'battery',n:'電池ボックス',c:0xc9a063},{k:'speaker',n:'スピーカー',c:0x555555}];
+const INFO={
+ ext:'幅 80 × 高さ 149 × 奥行 35 mm。上の斜面（18°）に NFC マーク',
+ inside:'本体の右半分を外した図。斜面の裏に RYRR30D、その下に基板と電池、いちばん下にスピーカー',
+ explode:'左から 本体 → 中身（RYRR30D・基板・スピーカー）→ 台座＋電池',
+ section:'横から切った図。左が壁、右が正面'};
+const stage=document.getElementById('stage');
+const r=new THREE.WebGLRenderer({antialias:true});
+r.setPixelRatio(Math.min(devicePixelRatio,2)); r.localClippingEnabled=true;
+stage.prepend(r.domElement);
+const sc=new THREE.Scene();
+sc.add(new THREE.HemisphereLight(0xffffff,0x555555,1.0));
+const d1=new THREE.DirectionalLight(0xffffff,0.9); d1.position.set(-80,200,260); sc.add(d1);
+const d2=new THREE.DirectionalLight(0xffffff,0.35); d2.position.set(150,-60,60); sc.add(d2);
+const cam=new THREE.PerspectiveCamera(30,1,1,5000); cam.up.set(0,0,1);
+const ctl=new THREE.OrbitControls(cam,r.domElement); ctl.enableDamping=true;
+const meshes={}; const clipHalf=new THREE.Plane(new THREE.Vector3(1,0,0),0);
+const clipSec=new THREE.Plane(new THREE.Vector3(-1,0,0),-12);
+const OFF={explode:{module:[0,45,0],pcb:[0,45,0],speaker:[0,45,0],body:[0,95,0]}};
+const VIEWS={
+ ext:{pos:[-230,330,230],tgt:[0,15,75]},
+ inside:{pos:[-260,300,220],tgt:[0,15,75]},
+ explode:{pos:[-420,470,300],tgt:[0,55,75]},
+ section:{pos:[380,20,80],tgt:[-12,18,75]}};
+let view='ext', anim=null;
+function bg(){r.setClearColor(getComputedStyle(document.body).backgroundColor);}
+function size(){const w=stage.clientWidth,h=stage.clientHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+new ResizeObserver(size).observe(stage);
+function setView(v){
+  view=v; document.getElementById('info').textContent=INFO[v];
+  for(const b of document.querySelectorAll('nav button')) b.setAttribute('aria-pressed',b.id==='b-'+v);
+  for(const p of PARTS){const m=meshes[p.k]; if(!m) continue;
+    m.visible = v!=='ext' || p.k==='body';
+    m.material.clippingPlanes = v==='section'?[clipSec]:(v==='inside'&&p.k==='body'?[clipHalf]:[]);
+    m.userData.to=(OFF[v]&&OFF[v][p.k])||[0,0,0];}
+  const V=VIEWS[v]; const k=window.innerWidth<600?0.95:0.75;
+  anim={t:0,p0:cam.position.clone(),p1:new THREE.Vector3(...V.pos).sub(new THREE.Vector3(...V.tgt)).multiplyScalar(k).add(new THREE.Vector3(...V.tgt)),
+        g0:ctl.target.clone(),g1:new THREE.Vector3(...V.tgt)};
+  try{history.replaceState(null,'','#'+v)}catch(e){}
+}
+for(const v of Object.keys(VIEWS)) document.getElementById('b-'+v).addEventListener('click',()=>setView(v));
+r.domElement.addEventListener('dblclick',()=>setView(view));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function loop(){requestAnimationFrame(loop);
+  if(anim){anim.t=Math.min(1,anim.t+(reduce?1:0.06));const e=1-Math.pow(1-anim.t,3);
+    cam.position.lerpVectors(anim.p0,anim.p1,e); ctl.target.lerpVectors(anim.g0,anim.g1,e); if(anim.t>=1)anim=null;}
+  for(const k in meshes){const m=meshes[k],to=m.userData.to||[0,0,0];m.position.lerp(new THREE.Vector3(...to),reduce?1:0.12);}
+  ctl.update(); r.render(sc,cam);}
+const leg=document.getElementById('legend');
+leg.innerHTML=PARTS.map(p=>'<span><i style="background:#'+p.c.toString(16).padStart(6,'0')+'"></i>'+p.n+'</span>').join('');
+let done=0; const load=document.getElementById('load');
+function b64f32(t){const bin=atob(t),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Float32Array(u.buffer);}
+PARTS.forEach(p=>{
+  fetch('mesh/'+p.k+'.json').then(x=>x.json()).then(d=>{
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(b64f32(d.pos),3));
+    g.computeVertexNormals();
+    const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:p.c,roughness:0.75,metalness:0.05,side:THREE.DoubleSide}));
+    meshes[p.k]=m; sc.add(m);
+    if(++done===PARTS.length){load.remove(); const h=(location.hash||'').slice(1);
+      cam.position.set(...VIEWS.ext.pos); ctl.target.set(...VIEWS.ext.tgt); setView(VIEWS[h]?h:'ext');}
+    else load.textContent='読み込み中… '+done+' / '+PARTS.length;
+  }).catch(()=>{load.textContent=p.n+' を読み込めませんでした';});
+});
+bg(); new MutationObserver(bg).observe(document.documentElement,{attributes:true}); size(); loop();
+}
+</script></body></html>

@@ -1,8 +1,10 @@
 """
 Lulune 屋外NFCリーダー ケース  ― RYRR30D 版（パラメトリック / CadQuery）
 
+形は最初の案と同じ：上の部分（RYRR30D）だけ 18° 上向きに傾け、上にひさし、下は垂直の箱。
+
 中身（正面から見て上から）
-  1. REYAX RYRR30D（70×40、アンテナ面を前に。本体の正面内側の柱に M2×5 で 4 本留め）
+  1. REYAX RYRR30D（70×40、傾斜面の裏。アンテナ面を前に。柱に M2×5 で 4 本留め）
   2. 自分たちの基板（70×45、部品は裏＝電池側。正面の銅面は近づき検知の電極）
      その裏に 電池ボックス（単3×3、58×47×15、台座のツメで固定、開いた面が前）
   3. スピーカー（uxcell 70×30×17 箱型、コーンを前に。音は前の小部屋 → 底のスリット）
@@ -36,16 +38,18 @@ FIT = 0.4                            # はめ合いすき間
 SB = 0.6                             # 本体のふち（スカート）後端と台座裏面の距離（金属に触れない）
 
 BODY_W = 80.0
-Y_FRONT = 27.0                       # 正面外面の Y
-HOOD = 3.0                           # ひさしの張り出し
-HOOD_BOT_DZ = 6.5                    # ひさしの下面 = 天面の内側 - この値
-TOP_IN = 138.0                       # 天面の内側 Z
-TOP_OUT_BACK = 143.0                 # 天面の外側 Z（壁側。前に向かって下がる＝雨を前に流す）
-TOP_OUT_FRONT = 140.5                # 天面の外側 Z（ひさしの先）
 FILLET = 1.2
 
 INNER_HW = BODY_W / 2 - WALL
-Y_IN = Y_FRONT - WALL                # 正面の内面
+
+# --- 形（最初の案と同じ：上＝18°傾斜＋ひさし、下＝垂直の箱） ---
+TILT_DEG = 18.0
+HOOD_H, HOOD_OVER, HOOD_EDGE = 5.0, 3.0, 2.0
+CREASE_R = 12.0
+YFT = 19.0                           # 正面上端（傾斜の上端）の Y
+Z_SE = 97.5                          # 傾斜と垂直面の折れ目の Z
+S_MOD_TOP = 4.0                      # 傾斜の上端 ～ モジュール上端（斜面方向）
+S_SLOPE_END = 49.0                   # 傾斜の長さ
 
 # --- RYRR30D（データシート：70×40、穴 64×33 間隔・端から 3.5、表の部品 1.85、裏のコネクタ 4.25） ---
 MOD_W, MOD_H, MOD_T = 70.0, 40.0, 1.6
@@ -53,10 +57,18 @@ MOD_HOLES = [(3.5, 3.5), (66.5, 3.5), (3.5, 36.5), (66.5, 36.5)]   # モジュ�
 MOD_TOP_PARTS = 1.85
 MOD_BACK_PARTS = 4.25
 MOD_POST = 2.2                       # 正面内面 ～ モジュール基板の表面（表の部品 1.85 + 0.35）
-MOD_Z0 = 96.0                        # モジュール下端 Z
 MOD_ANT = (27.5, 66.2, 1.1, 39.0)    # アンテナ銅箔の範囲（モジュール座標 x0,x1,y0,y1）
 MOD_SCREW_PILOT = 1.6                # M2 タッピングの下穴
-Y_MOD_FACE = Y_IN - MOD_POST         # モジュール基板の表面（アンテナ面）
+K_MF = WALL + MOD_POST               # モジュール表面の深さ（正面外面から法線方向）
+
+A = math.radians(TILT_DEG)
+sA, cA, tA = math.sin(A), math.cos(A), math.tan(A)
+ZFT = Z_SE + S_SLOPE_END * cA
+Y_V = YFT + S_SLOPE_END * sA         # 下の垂直面の Y
+Y_FRONT = Y_V
+Y_IN = Y_V - WALL
+BODY_H = ZFT + HOOD_H
+Y_HOOD = YFT + HOOD_OVER
 
 # --- 自分たちの基板（仮：70×45。部品は裏、最大 3.5mm） ---
 PCB_W, PCB_H, PCB_T = 70.0, 45.0, 1.6
@@ -111,17 +123,6 @@ LED_Z = PCB_Z0 + PCB_H - 4.0         # LED の高さ（基板の上の方）
 SLIT_L, SLIT_W = 30.0, 1.2
 LED_WIN_L, LED_WIN_W = 36.0, 6.0
 
-# --- 派生 ---
-BASE_TOP = TOP_IN - FIT
-BASE_HW = INNER_HW - FIT
-HOOK_LIP_TOP = BASE_TOP - LEDGE_W - HOOK_GAP
-HOOK_Z = HOOK_LIP_TOP - HOOK_LIP_H
-BOSS_Y = BASE_T + BOSS_D / 2
-BAT_Y0 = BASE_T
-SPK_ZC = SPK_Z0 + SPK_H / 2
-PCB_ZC = PCB_Z0 + PCB_H / 2
-BODY_H = TOP_OUT_BACK
-
 
 # =====================================================================
 # 2. ヘルパー
@@ -141,18 +142,36 @@ def cyl_y(x, z, r, y0, y1):
 
 
 def front_wp(y, x=0.0, z=0.0):
-    """正面に平行な作業平面（法線 +Y、ローカル x = ケース X、ローカル y = Z）"""
+    """下の垂直面に平行な作業平面（法線 +Y）"""
     return cq.Workplane(cq.Plane(origin=(x, y, z), xDir=(1, 0, 0), normal=(0, 1, 0)))
 
 
-def mod_to_case(mx, my):
-    """モジュール座標（表から見て左下原点）→ ケース (X, Z)"""
-    return -(mx - MOD_W / 2), MOD_Z0 + my
+def fp(s, k, x=0.0):
+    """斜面座標 → 世界座標。s = 正面上端から斜面下向き、k = 外面から内向きの深さ"""
+    return (x, YFT + s * sA - k * cA, ZFT - s * cA - k * sA)
+
+
+def face_wp(s, k, x=0.0):
+    """斜面上の作業平面（法線 = 外向き）"""
+    return cq.Workplane(cq.Plane(origin=fp(s, k, x), xDir=(1, 0, 0), normal=(0, cA, sA)))
+
+
+def slope_cyl(s, x, r, k_in, k_out):
+    """斜面に垂直な円柱（深さ k_in → k_out、k_in > k_out）"""
+    return face_wp(s, k_in, x).circle(r).extrude(k_in - k_out)
+
+
+def mod_sx(mx, my):
+    """モジュール座標 → 斜面座標 (s, x)"""
+    return S_MOD_TOP + (MOD_H - my), -(mx - MOD_W / 2)
 
 
 def top_out(y):
-    t = (y - SB) / (Y_FRONT + HOOD - SB)
-    return TOP_OUT_BACK + (TOP_OUT_FRONT - TOP_OUT_BACK) * t
+    return BODY_H - (y - SB) * HOOD_EDGE / (Y_HOOD - SB)
+
+
+def top_in(y):
+    return top_out(y) - WALL
 
 
 def safe_fillet(w, sel, r):
@@ -160,6 +179,45 @@ def safe_fillet(w, sel, r):
         return w.edges(sel).fillet(r)
     except Exception:
         return w
+
+
+def rounded_prism_yz(pts, radii, x0, x1):
+    """角ごとに半径を指定した角丸多角形（YZ）を X 方向に押し出し"""
+    n = len(pts)
+    segs = []
+    for i in range(n):
+        p0, p1, p2 = pts[i - 1], pts[i], pts[(i + 1) % n]
+        r = radii[i]
+        v1 = (p0[0] - p1[0], p0[1] - p1[1])
+        v2 = (p2[0] - p1[0], p2[1] - p1[1])
+        l1, l2 = math.hypot(*v1), math.hypot(*v2)
+        u1, u2 = (v1[0] / l1, v1[1] / l1), (v2[0] / l2, v2[1] / l2)
+        ang = math.acos(max(-1.0, min(1.0, u1[0] * u2[0] + u1[1] * u2[1])))
+        d = r / math.tan(ang / 2)
+        t1 = (p1[0] + u1[0] * d, p1[1] + u1[1] * d)
+        t2 = (p1[0] + u2[0] * d, p1[1] + u2[1] * d)
+        bis = (u1[0] + u2[0], u1[1] + u2[1])
+        bl = math.hypot(*bis)
+        h = r / math.sin(ang / 2)
+        c = (p1[0] + bis[0] / bl * h, p1[1] + bis[1] / bl * h)
+        mid = (c[0] - bis[0] / bl * r, c[1] - bis[1] / bl * r)
+        segs.append((t1, mid, t2))
+    wp = cq.Workplane("YZ").moveTo(*segs[0][2])
+    for i in range(1, n + 1):
+        t1, mid, t2 = segs[i % n]
+        wp = wp.lineTo(*t1).threePointArc(mid, t2)
+    return wp.close().extrude(x1 - x0).translate((x0, 0, 0))
+
+
+# --- 派生 ---
+BASE_TOP = top_in(BASE_T) - FIT
+BASE_HW = INNER_HW - FIT
+HOOK_LIP_TOP = BASE_TOP - LEDGE_W - HOOK_GAP
+HOOK_Z = HOOK_LIP_TOP - HOOK_LIP_H
+BOSS_Y = BASE_T + BOSS_D / 2
+BAT_Y0 = BASE_T
+SPK_ZC = SPK_Z0 + SPK_H / 2
+PCB_ZC = PCB_Z0 + PCB_H / 2
 
 
 # =====================================================================
@@ -204,23 +262,25 @@ def make_base():
 # 4. 本体
 # =====================================================================
 def make_body():
-    hood_bot = TOP_IN - HOOD_BOT_DZ
-    yh = Y_FRONT + HOOD
-    prof = [(SB, 0), (Y_FRONT, 0), (Y_FRONT, hood_bot), (yh, hood_bot),
-            (yh, TOP_OUT_FRONT), (SB, TOP_OUT_BACK)]
-    body = (cq.Workplane("YZ", origin=(-BODY_W / 2, 0, 0)).polyline(prof).close().extrude(BODY_W))
-    body = safe_fillet(body, "|X and (not <Y)", FILLET)
-    body = safe_fillet(body, "|Y or |Z", FILLET)
-
-    # 中を抜く（背面は全面開口）
-    body = body.cut(box(-INNER_HW, INNER_HW, -1, Y_IN, WALL, TOP_IN))
-
-    # ひさしの下の水切り溝（ひさしの先から 1.5mm）
-    body = body.cut(box(-BODY_W / 2 - 1, BODY_W / 2 + 1, yh - 2.2, yh - 1.4, hood_bot - 0.8, hood_bot + 0.01))
+    pts = [(SB, 0), (Y_V, 0), (Y_V, Z_SE), (YFT, ZFT), (Y_HOOD, ZFT),
+           (Y_HOOD, BODY_H - HOOD_EDGE), (SB, BODY_H)]
+    radii = [FILLET, FILLET, CREASE_R, FILLET, FILLET, FILLET, FILLET]
+    body = rounded_prism_yz(pts, radii, -BODY_W / 2, BODY_W / 2)
+    try:
+        body = body.faces("<X or >X").edges().fillet(1.0)
+    except Exception:
+        pass
+    # 中を抜く（外形を肉厚分だけ内側に、背面は全面開口）
+    inner = (cq.Workplane("YZ").polyline(pts).close().offset2D(-WALL, "intersection")
+             .extrude(2 * INNER_HW).translate((-INNER_HW, 0, 0)))
+    body = body.cut(inner)
+    body = body.cut(box(-INNER_HW, INNER_HW, -5, SB + WALL + 0.5, WALL, top_in(SB + WALL + 0.5)))
+    # ひさしの下の水切り溝
+    body = body.cut(box(-BODY_W / 2 - 1, BODY_W / 2 + 1, Y_HOOD - 2.0, Y_HOOD - 1.2, ZFT - 0.01, ZFT + 0.8))
 
     # 合わせ面（台座の前面が当たる座面）：上辺 + 左右
     body = body.union(box(-INNER_HW - 0.01, INNER_HW + 0.01, BASE_T, BASE_T + LEDGE_D,
-                          BASE_TOP - LEDGE_W, TOP_IN + 0.01))
+                          BASE_TOP - LEDGE_W, top_in(BASE_T + LEDGE_D) + 0.5))
     for s in (-1, 1):
         sl = box(INNER_HW - LEDGE_W, INNER_HW + 0.01, BASE_T, BASE_T + LEDGE_D_SIDE, BASE_Z0, BASE_TOP)
         body = body.union(sl if s > 0 else sl.mirror("YZ"))
@@ -235,11 +295,11 @@ def make_body():
     body = body.cut(cyl_z(0, BOSS_Y, SCREW_CLR / 2, -1, PAD_H + 1))
     body = body.cut(cyl_z(0, BOSS_Y, HEAD_D / 2, -1, HEAD_RECESS))
 
-    # RYRR30D の柱（正面内面から 2.2mm、M2 下穴）
+    # RYRR30D の柱（斜面の内面から 2.2mm、M2 下穴）
     for mx, my in MOD_HOLES:
-        x, z = mod_to_case(mx, my)
-        body = body.union(cyl_y(x, z, 2.6, Y_MOD_FACE, Y_IN + 0.01))
-        body = body.cut(cyl_y(x, z, MOD_SCREW_PILOT / 2, Y_MOD_FACE - 0.1, Y_MOD_FACE + 3.6))
+        ss, x = mod_sx(mx, my)
+        body = body.union(slope_cyl(ss, x, 2.6, K_MF, WALL - 0.3))
+        body = body.cut(slope_cyl(ss, x, MOD_SCREW_PILOT / 2, K_MF + 0.1, K_MF - 3.6))
 
     # 自分たちの基板の柱（1.0mm、M2 下穴）
     for dx, dz in PCB_HOLES:
@@ -270,10 +330,10 @@ def make_body():
     body = body.cut(front_wp(Y_IN - 1, 0, LED_Z).rect(SLIT_L, SLIT_W).extrude(WALL + 2))
     body = body.cut(front_wp(Y_IN - 0.5, 0, LED_Z).rect(LED_WIN_L, LED_WIN_W).extrude(1.0))
 
-    # ステッカー凹み：NFC マーク（アンテナの真正面）/ ロゴ（スピーカーの前）
+    # ステッカー凹み：NFC マーク（斜面・アンテナの真正面）/ ロゴ（スピーカーの前）
     ax0, ax1, ay0, ay1 = MOD_ANT
-    xa, za = mod_to_case((ax0 + ax1) / 2, (ay0 + ay1) / 2)
-    body = body.cut(front_wp(Y_FRONT - STICKER_DEPTH, xa, za)
+    ss, xa = mod_sx((ax0 + ax1) / 2, (ay0 + ay1) / 2)
+    body = body.cut(face_wp(ss, STICKER_DEPTH, xa)
                     .placeSketch(cq.Sketch().rect(NFC_STICKER, NFC_STICKER).vertices().fillet(5.0))
                     .extrude(2))
     body = body.cut(front_wp(Y_FRONT - STICKER_DEPTH, 0, SPK_ZC)
@@ -294,13 +354,14 @@ def make_module_ref():
     """RYRR30D：メーカー STEP があればそれを置く（無ければ外形の箱）"""
     if os.path.exists(RYRR_STEP):
         s = cq.importers.importStep(RYRR_STEP).val()
-        # (mx, my, mz) → X = -(mx - 35), Y = Y_MOD_FACE - MOD_T + mz, Z = MOD_Z0 + my
+        # (mx, my, mz) → 斜面座標 s = S_MOD_TOP + 40 - my, k = K_MF - (mz - 1.6)
+        s0, k0 = S_MOD_TOP + MOD_H, K_MF + MOD_T
         m = cq.Matrix([[-1, 0, 0, MOD_W / 2],
-                       [0, 0, 1, Y_MOD_FACE - MOD_T],
-                       [0, 1, 0, MOD_Z0]])
+                       [0, -sA, cA, YFT + s0 * sA - k0 * cA],
+                       [0, cA, sA, ZFT - s0 * cA - k0 * sA]])
         return cq.Workplane().add(s.transformGeometry(m)), True
-    w = box(-MOD_W / 2, MOD_W / 2, Y_MOD_FACE - MOD_T - MOD_BACK_PARTS, Y_MOD_FACE + MOD_TOP_PARTS,
-            MOD_Z0, MOD_Z0 + MOD_H)
+    sc = S_MOD_TOP + MOD_H / 2
+    w = face_wp(sc, K_MF + MOD_T + MOD_BACK_PARTS).rect(MOD_W, MOD_H).extrude(MOD_T + MOD_BACK_PARTS + MOD_TOP_PARTS)
     return w, False
 
 
@@ -335,12 +396,14 @@ def report(parts):
             return 0.0
 
     out = []
-    out.append(f"本体 外形 W×H×D = {BODY_W:.1f} × {BODY_H:.1f} × {Y_FRONT + VHB_T:.1f} mm"
-               f"（奥行は金属面から正面まで。ひさしの先は {Y_FRONT + HOOD + VHB_T:.1f}）")
+    out.append(f"本体 外形 W×H×D = {BODY_W:.1f} × {BODY_H:.1f} × {Y_V + VHB_T:.1f} mm"
+               f"（奥行は金属面から下の垂直面まで。上端は {Y_HOOD + VHB_T:.1f}）、傾斜 {TILT_DEG:.0f}°、折れ目 Z={Z_SE:.1f}")
     out.append(f"台座 {2 * BASE_HW:.1f} × {BASE_TOP - BASE_Z0:.1f} × {BASE_T} mm、VHB 面積 / 本体投影 = "
                f"{2 * BASE_HW * (BASE_TOP - BASE_Z0) / (BODY_W * BODY_H) * 100:.0f} %")
-    out.append(f"NFC アンテナ（モジュール表面）～金属 {Y_MOD_FACE + VHB_T:.1f} mm、～正面外面 {Y_FRONT - Y_MOD_FACE:.1f} mm"
-               f"（ステッカー部 {Y_FRONT - STICKER_DEPTH - Y_MOD_FACE:.1f}）")
+    ya = fp(S_MOD_TOP, K_MF)[1]
+    yb = fp(S_MOD_TOP + MOD_H, K_MF)[1]
+    out.append(f"NFC アンテナ（モジュール表面）～金属: 上端 {ya + VHB_T:.1f} / 下端 {yb + VHB_T:.1f} mm、"
+               f"～斜面の外面 {K_MF:.1f} mm（ステッカー部 {K_MF - STICKER_DEPTH:.1f}）")
     out.append(f"近づき検知の電極（基板の表面）～正面外面 {Y_FRONT - Y_PCB_FACE:.1f} mm")
     out.append(f"設置スペース {SPACE_W}×{SPACE_H} に収まる: {BODY_W <= SPACE_W and BODY_H <= SPACE_H}")
     out.append(f"RYRR30D の形: {'メーカー STEP' if parts['module_is_step'] else '外形の箱（STEP なし）'}")
