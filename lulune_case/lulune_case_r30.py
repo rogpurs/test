@@ -89,7 +89,7 @@ Y_PCB_FACE = Y_IN - PCB_GAP
 BAT_W, BAT_H, BAT_T = 58.0, 47.0, 15.0
 BAT_CLR = 0.4
 BAT_Z0 = 47.5
-BAT_ARM_T, BAT_ARM_W, BAT_LIP = 1.2, 8.0, 0.8
+BAT_ARM_T, BAT_ARM_W, BAT_LIP = 1.5, 8.0, 0.8
 BAT_ARM_Z = (BAT_Z0 + 10.0, BAT_Z0 + BAT_H - 10.0)
 
 # --- スピーカー（uxcell 70×30×17、PH2.0 付き。穴位置は仮 → 実測で直す） ---
@@ -243,6 +243,11 @@ def make_base():
     boss = box(-BOSS_W / 2, BOSS_W / 2, BASE_T - 0.01, BASE_T + BOSS_D, BASE_Z0, BASE_Z0 + BOSS_H)
     base = base.union(safe_fillet(boss, "|Z and >Y", 2.0))
     base = base.cut(cyl_z(0, BOSS_Y, TAP_PILOT / 2, BASE_Z0 - 1, BASE_Z0 + BOSS_H - 0.8))
+
+    # 反り止めのリブ（広い平らな板は縮みで反りやすい → 左右に縦のリブ）
+    for sx in (-1, 1):
+        rb = box(33.5, 35.5, BASE_T - 0.01, BASE_T + 2.5, BASE_Z0 + 12, HOOK_Z - HOOK_ARM_T - 2)
+        base = base.union(rb if sx > 0 else rb.mirror("YZ"))
 
     # 電池ボックス：下に受け棚、左右のスナップ腕（爪が開いた面の縁に掛かる）
     gx = BAT_W / 2 + BAT_CLR
