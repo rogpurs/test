@@ -35,11 +35,12 @@ for f in b.GetFootprints():
     parts.append(dict(ref=f.GetReference(), x0=round(x0, 2), x1=round(x1, 2), y0=round(y0, 2), y1=round(y1, 2), h=h))
 parts.sort(key=lambda p: p["ref"])
 # 差し込んだプラグ＋線の曲がりの逃げ（基板の辺から外へ）：J1 電池・J2 スピーカー＝下、J3 RYRR30D＝上
-PLUG = {"J1": -7.0, "J2": -7.0, "J3": 5.0}
+PLUG = {"J1": -7.0, "J2": -7.0, "J3": 2.0}
 for p in list(parts):
     if p["ref"] in PLUG:
         d = PLUG[p["ref"]]
-        y0, y1 = (d, 0.0) if d < 0 else (D.BOARD_H, D.BOARD_H + d)
+        # 下向きは基板の辺から外へ。J3 は基板の上で口が上向き：口から基板の辺の少し先まで（基板の上にプラグが寝る）
+        y0, y1 = (d, 0.0) if d < 0 else (p["y1"], D.BOARD_H + d)
         parts.append(dict(ref=p["ref"] + "_plug", x0=p["x0"] + 1, x1=p["x1"] - 1, y0=y0, y1=y1, h=p["h"]))
 json.dump(dict(board=[D.BOARD_W, D.BOARD_H], holes=D.HOLES, mic=list(D.MIC_POS), mic_port_dy=-0.71,
                btn=list(D.BTN_CENTER), btn_r=D.BTN_R, prox=list(D.PROX_RECT), led=[list(D.LED_X), D.LED_Y],
