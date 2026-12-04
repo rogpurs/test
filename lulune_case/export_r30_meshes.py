@@ -14,7 +14,8 @@ import base64, struct  # noqa: E402
 pv = os.path.join(L.HERE, "preview_r30", "mesh")
 os.makedirs(pv, exist_ok=True)
 for k in ("body", "base", "module", "pcb", "pcb_parts", "battery", "speaker"):
-    vs, tris = P[k].val().tessellate(0.05, 0.2) if hasattr(P[k], "val") else P[k].tessellate(0.05, 0.2)
+    tol = (0.02, 0.1) if k in ("body", "base") else (0.05, 0.2)
+    vs, tris = P[k].val().tessellate(*tol) if hasattr(P[k], "val") else P[k].tessellate(*tol)
     flat = [c for t in tris for i in t for c in (vs[i].x, vs[i].y, vs[i].z)]
     data = struct.pack("<%df" % len(flat), *flat)
     open(os.path.join(pv, k + ".json"), "w").write(
