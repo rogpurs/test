@@ -80,7 +80,7 @@ PCB_GAP = 1.0                        # 正面内面 ～ 基板の表面（表は
 PCB_INFO = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "pcb", "parts_3d.json")))
 MIC_HOLE_D, MIC_TUBE_OD = 1.6, 4.0   # マイクの音の穴（正面）＋ 基板の表まで届く筒（音がケース内に回らない）
 BTN_DISH_D, BTN_DISH_DEPTH = 18.0, 0.6   # タッチボタン：指が収まる浅い皿形のくぼみ（ステッカー不要）
-BTN_ICON_DEPTH = 0.3                 # くぼみの底に彫るベルのマーク
+BTN_ICON_DEPTH = 0.5                 # くぼみの底に彫るベルのマーク
 SIDE_FILLET = 3.0                    # 側面まわりの角の丸み
 PCB_HOLES = [(-31.5, -18.5), (31.5, -18.5), (-31.5, 18.5), (31.5, 18.5)]   # 基板中心から
 Y_PCB_FACE = Y_IN - PCB_GAP
@@ -294,7 +294,7 @@ def make_body():
     body = body.cut(inner)
     body = body.cut(box(-INNER_HW, INNER_HW, -5, SB + WALL + 0.5, WALL, top_in(SB + WALL + 0.5)))
     # ひさしの下の水切り溝
-    body = body.cut(box(-BODY_W / 2 - 1, BODY_W / 2 + 1, Y_HOOD - 2.0, Y_HOOD - 1.2, ZFT - 0.01, ZFT + 0.8))
+    body = body.cut(box(-BODY_W / 2 - 1, BODY_W / 2 + 1, Y_HOOD - 2.2, Y_HOOD - 1.2, ZFT - 0.01, ZFT + 1.0))
 
     # 合わせ面（台座の前面が当たる座面）：上辺 + 左右
     body = body.union(box(-INNER_HW - 0.01, INNER_HW + 0.01, BASE_T, BASE_T + LEDGE_D,
