@@ -21,20 +21,28 @@ h1{margin:0;font-size:19px;line-height:1.2}
 #load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px}
 #legend{position:absolute;left:12px;top:8px;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);pointer-events:none}
 #legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
 nav button{min-height:44px;border:1px solid var(--line);background:var(--btn);color:var(--ink);border-radius:10px;font:600 14px/1.2 inherit;cursor:pointer}
 nav button[aria-pressed=true]{background:var(--on);border-color:var(--on);color:#fff}
 nav button:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+#steps{position:absolute;left:10px;right:10px;bottom:8px;display:none;gap:8px;align-items:center;background:var(--btn);border:1px solid var(--line);border-radius:12px;padding:8px}
+#steps.on{display:flex}
+#steps p{flex:1;margin:0;font-size:13px;line-height:1.45}
+#steps b{color:var(--on)}
+#steps button{min-width:44px;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font:700 18px/1 inherit;cursor:pointer}
+#steps button:disabled{opacity:.35}
 #hint{position:absolute;right:12px;bottom:8px;font-size:12px;color:var(--mute);pointer-events:none}
 </style></head><body>
 <header><h1>Lulune ケース（RYRR30D 版）</h1><p id="info">指でドラッグで回転、2 本指で拡大・移動</p></header>
 <div id="stage"><div id="load">読み込み中…</div>
-<div id="legend"></div><div id="hint">ダブルタップで向きを戻す</div></div>
+<div id="legend"></div><div id="hint">ダブルタップで向きを戻す</div>
+<div id="steps"><button id="s-prev" aria-label="前の手順">‹</button><p id="s-txt"></p><button id="s-next" aria-label="次の手順">›</button></div></div>
 <nav>
 <button id="b-ext" aria-pressed="true">外観</button>
 <button id="b-inside" aria-pressed="false">中身</button>
 <button id="b-explode" aria-pressed="false">分解</button>
 <button id="b-section" aria-pressed="false">断面</button>
+<button id="b-asm" aria-pressed="false">組立</button>
 </nav>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -47,7 +55,8 @@ const INFO={
  ext:'幅 80 × 高さ 149 × 奥行 35 mm。上の斜面（18°）に NFC マーク、正面に丸いボタンとマイクの小穴',
  inside:'本体の右半分を外した図。斜面の裏に RYRR30D、その下に基板と電池、いちばん下にスピーカー',
  explode:'左から 本体 → 中身（RYRR30D・基板・スピーカー）→ 台座＋電池',
- section:'横から切った図。左が壁、右が正面'};
+ section:'横から切った図。左が壁、右が正面',
+ asm:'組み立ての手順。› で次へ'};
 const stage=document.getElementById('stage');
 const r=new THREE.WebGLRenderer({antialias:true});
 r.setPixelRatio(Math.min(devicePixelRatio,2)); r.localClippingEnabled=true;
@@ -65,16 +74,74 @@ const VIEWS={
  ext:{pos:[-230,330,230],tgt:[0,15,75]},
  inside:{pos:[-260,300,220],tgt:[0,15,75]},
  explode:{pos:[-420,470,300],tgt:[0,55,75]},
- section:{pos:[380,20,80],tgt:[-12,18,75]}};
+ section:{pos:[380,20,80],tgt:[-12,18,75]},
+ asm:{pos:[-230,330,230],tgt:[0,15,75]}};
 let view='ext', anim=null;
+
+// ---- 組み立て：郵便受け（壁）といたずら防止ねじは簡易形状で追加
+const wall=new THREE.Mesh(new THREE.BoxGeometry(150,1.5,210),new THREE.MeshStandardMaterial({color:0xb9c0c4,roughness:0.4,metalness:0.6,transparent:true,opacity:0.55}));
+wall.position.set(0,-1.85,75); wall.visible=false; sc.add(wall);
+const screw=new THREE.Group();
+{const mt=new THREE.MeshStandardMaterial({color:0xd8dde0,roughness:0.3,metalness:0.8});
+ const sh=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,12,16),mt); sh.rotation.x=Math.PI/2; sh.position.z=7.2; screw.add(sh);
+ const hd=new THREE.Mesh(new THREE.CylinderGeometry(3.1,3.1,2.0,24),mt); hd.rotation.x=Math.PI/2; hd.position.z=1.1; screw.add(hd);}
+screw.position.set(0,7.25,0); screw.userData.base=[0,7.25,0]; screw.visible=false; sc.add(screw);
+const BODYSET=['body','module','pcb','pcb_parts','speaker'];
+const CAM_FRONT={pos:[-230,330,230],tgt:[0,15,75]}, CAM_BACK={pos:[-190,-230,210],tgt:[0,22,80]},
+      CAM_SIDE={pos:[-300,190,170],tgt:[0,20,75]}, CAM_LOW={pos:[-230,270,-150],tgt:[0,12,30]};
+const BS=k=>Object.fromEntries(BODYSET.map(n=>[n,k]));
+// 各手順：show={部品:[到着位置]}, from={部品:[出発位置]}（前へ進んだときだけ使う）, hi=強調する部品
+const STEPS=[
+ {t:'台座を郵便受けに <b>VHB 両面テープ</b>で貼る（貼る面を脱脂 → 30 秒強く押す）',cam:CAM_FRONT,
+  show:{wall:[0,0,0],base:[0,0,0]},from:{base:[0,60,0]},hi:['base']},
+ {t:'電池（単3×3）を入れた<b>電池ボックス</b>を、台座のツメにパチッとはめる',cam:CAM_FRONT,
+  show:{wall:[0,0,0],base:[0,0,0],battery:[0,0,0]},from:{battery:[0,60,0]},hi:['battery']},
+ {t:'ここから本体だけを机の上で（裏＝開いた面から見た図）。<b>RYRR30D</b> を斜面の裏の柱に M2 ねじ 4 本',cam:CAM_BACK,
+  show:{body:[0,0,0],module:[0,0,0]},from:{module:[0,-80,0]},hi:['module']},
+ {t:'<b>基板</b>を正面の裏に M2 ねじ 4 本（電極の面を正面側へ、部品の面がこちら）',cam:CAM_BACK,
+  show:{body:[0,0,0],module:[0,0,0],pcb:[0,0,0],pcb_parts:[0,0,0]},from:{pcb:[0,-80,0],pcb_parts:[0,-80,0]},hi:['pcb','pcb_parts']},
+ {t:'<b>スピーカー</b>を下の台に両面テープで（コーンを正面へ）',cam:CAM_BACK,
+  show:{...BS([0,0,0])},from:{speaker:[0,-80,0]},hi:['speaker']},
+ {t:'配線：<b>6P ケーブル</b>（RYRR30D ↔ 基板の上の辺）、<b>スピーカー</b>（基板の下の辺）。シリカゲルを入れ、LED スリットの裏に透明フィルム',cam:CAM_BACK,
+  show:{...BS([0,0,0])},hi:[]},
+ {t:'<b>電池の線</b>を基板の下の辺につなぐ → 本体を壁に寄せ、少し上から<b>フックに掛ける</b>',cam:CAM_SIDE,
+  show:{wall:[0,0,0],base:[0,0,0],battery:[0,0,0],...BS([0,0,9])},from:BS([0,90,14]),hi:[]},
+ {t:'本体を<b>下ろす</b>（台座のフックと縁に収まる）',cam:CAM_SIDE,
+  show:{wall:[0,0,0],base:[0,0,0],battery:[0,0,0],...BS([0,0,0])},hi:[]},
+ {t:'下から<b>いたずら防止ねじ</b> 1 本（M3 タッピング、ピン付きトルクス）で固定',cam:CAM_LOW,
+  show:{wall:[0,0,0],base:[0,0,0],battery:[0,0,0],...BS([0,0,0]),screw:[0,0,0]},from:{screw:[0,0,-35]},hi:['screw']},
+ {t:'完成！ <b>ステッカー</b>（NFC・呼び出しボタン・ロゴ）を貼る',cam:CAM_FRONT,
+  show:{wall:[0,0,0],body:[0,0,0],screw:[0,0,0]},hi:[]}];
+let step=0;
+function obj(k){return k==='wall'?wall:k==='screw'?screw:meshes[k];}
+function setStep(i,fwd){
+  step=Math.max(0,Math.min(STEPS.length-1,i)); const S=STEPS[step];
+  for(const k of [...PARTS.map(p=>p.k),'wall','screw']){const o=obj(k); if(!o) continue;
+    const on=k in S.show; o.visible=on; const b=o.userData.base||[0,0,0];
+    const add=v=>[v[0]+b[0],v[1]+b[1],v[2]+b[2]];
+    if(on){o.userData.to=add(S.show[k]); if(fwd&&S.from&&S.from[k]) o.position.set(...add(S.from[k]));}
+    if(o.material){o.material.clippingPlanes=[]; if(o.material.emissive) o.material.emissive.setHex(S.hi.includes(k)?0x050c1a:0x000000);}}
+  document.getElementById('s-txt').innerHTML='<b>'+(step+1)+' / '+STEPS.length+'</b>　'+S.t;
+  document.getElementById('s-prev').disabled=step===0; document.getElementById('s-next').disabled=step===STEPS.length-1;
+  const k2=window.innerWidth<600?1.0:0.8;
+  anim={t:0,p0:cam.position.clone(),p1:new THREE.Vector3(...S.cam.pos).sub(new THREE.Vector3(...S.cam.tgt)).multiplyScalar(k2).add(new THREE.Vector3(...S.cam.tgt)),
+        g0:ctl.target.clone(),g1:new THREE.Vector3(...S.cam.tgt)};
+  try{history.replaceState(null,'','#asm-'+(step+1))}catch(e){}
+}
+document.getElementById('s-prev').addEventListener('click',()=>setStep(step-1,false));
+document.getElementById('s-next').addEventListener('click',()=>setStep(step+1,true));
 function bg(){r.setClearColor(getComputedStyle(document.body).backgroundColor);}
 function size(){const w=stage.clientWidth,h=stage.clientHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
 new ResizeObserver(size).observe(stage);
 function setView(v){
   view=v; document.getElementById('info').textContent=INFO[v];
+  document.getElementById('steps').classList.toggle('on',v==='asm');
+  document.getElementById('hint').style.display=v==='asm'?'none':'';
+  if(v==='asm'){for(const b of document.querySelectorAll('nav button')) b.setAttribute('aria-pressed',b.id==='b-asm'); setStep(step,true); return;}
+  wall.visible=false; screw.visible=false;
   for(const b of document.querySelectorAll('nav button')) b.setAttribute('aria-pressed',b.id==='b-'+v);
   for(const p of PARTS){const m=meshes[p.k]; if(!m) continue;
-    m.visible = v!=='ext' || p.k==='body';
+    m.visible = v!=='ext' || p.k==='body'; if(m.material.emissive) m.material.emissive.setHex(0);
     m.material.clippingPlanes = v==='section'?[clipSec]:(v==='inside'&&p.k==='body'?[clipHalf]:[]);
     m.userData.to=(OFF[v]&&OFF[v][p.k])||[0,0,0];}
   const V=VIEWS[v]; const k=window.innerWidth<600?0.95:0.75;
@@ -88,7 +155,7 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function loop(){requestAnimationFrame(loop);
   if(anim){anim.t=Math.min(1,anim.t+(reduce?1:0.06));const e=1-Math.pow(1-anim.t,3);
     cam.position.lerpVectors(anim.p0,anim.p1,e); ctl.target.lerpVectors(anim.g0,anim.g1,e); if(anim.t>=1)anim=null;}
-  for(const k in meshes){const m=meshes[k],to=m.userData.to||[0,0,0];m.position.lerp(new THREE.Vector3(...to),reduce?1:0.12);}
+  for(const m of [...Object.values(meshes),screw]){const to=m.userData.to||m.userData.base||[0,0,0];m.position.lerp(new THREE.Vector3(...to),reduce?1:0.12);}
   ctl.update(); r.render(sc,cam);}
 const leg=document.getElementById('legend');
 leg.innerHTML=PARTS.map(p=>'<span><i style="background:#'+p.c.toString(16).padStart(6,'0')+'"></i>'+p.n+'</span>').join('');
@@ -101,7 +168,7 @@ PARTS.forEach(p=>{
     const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:p.c,roughness:0.75,metalness:0.05,side:THREE.DoubleSide}));
     meshes[p.k]=m; sc.add(m);
     if(++done===PARTS.length){load.remove(); const h=(location.hash||'').slice(1);
-      cam.position.set(...VIEWS.ext.pos); ctl.target.set(...VIEWS.ext.tgt); setView(VIEWS[h]?h:'ext');}
+      cam.position.set(...VIEWS.ext.pos); ctl.target.set(...VIEWS.ext.tgt); if(h.startsWith('asm')){step=(parseInt(h.split('-')[1])||1)-1;setView('asm');} else setView(VIEWS[h]?h:'ext');}
     else load.textContent='読み込み中… '+done+' / '+PARTS.length;
   }).catch(()=>{load.textContent=p.n+' を読み込めませんでした';});
 });
