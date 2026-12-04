@@ -116,7 +116,8 @@ LOGO_STICKER = (40.0, 12.0)   # 下の垂直面
 
 # --- 基板固定（金属なし：上下のスナップ爪 4個 + 左右の受けリブ） ---
 TAB_X, TAB_W = 21.5, 5.0      # 上の爪（フック金具の外側）
-TAB_X_BOT = 14.5              # 下の爪（端子台 J1 と ESP32 の間、基板正面図 X 7.5〜12.5）
+TAB_X_BOT = 14.5              # 下の爪（右下だけ。左下は JST の差し口のため左の辺の爪にする）
+SIDE_TAB_Y = (10.5, 15.5)     # 左の辺の爪（基板正面図の Y 範囲、USB-C の横）
 
 # =====================================================================
 # 2. 派生寸法
@@ -229,6 +230,12 @@ def face_prism(sk_pts, x0, x1):
     """斜面座標 (s,k) の多角形を X 方向に押し出し"""
     pts = [fp(s, k)[1:] for s, k in sk_pts]
     return prism_yz(pts, x0, x1)
+
+
+def side_prism(xk_pts, s0, s1):
+    """(x, k) の多角形を斜面方向（s0→s1）に押し出し"""
+    pl = cq.Plane(origin=fp(s0, 0.0, 0.0), xDir=(1, 0, 0), normal=(0, sA, -cA))
+    return cq.Workplane(pl).polyline(xk_pts).close().extrude(s1 - s0)
 
 
 def face_wp(s, k, x=0.0):
@@ -404,12 +411,22 @@ def make_body():
         hook = face_prism([(s0 - 0.3, kb + 0.05), (s0 + 0.9, kb + 0.05),
                            (s0 - 0.3, kb + 1.6)], x0, x0 + TAB_W)
         body = body.union(beam).union(hook)
+        if sx > 0:
+            continue   # 正面から見て左下は JST の差し口があるので、下端ではなく左の辺で留める（下）
         x0 = sx * TAB_X_BOT - TAB_W / 2
         beam = face_prism([(s1 + 0.25, WALL_FRONT - 0.3), (s1 + 0.25 + 1.2, WALL_FRONT - 0.3),
                            (s1 + 0.25 + 1.2, kb + 1.6), (s1 + 0.25, kb + 1.6)], x0, x0 + TAB_W)
         hook = face_prism([(s1 + 0.3, kb + 0.05), (s1 - 0.9, kb + 0.05),
                            (s1 + 0.3, kb + 1.6)], x0, x0 + TAB_W)
         body = body.union(beam).union(hook)
+
+    # 左の辺のスナップ爪（正面から見て左＝ケースの +x 側）。基板の正面図 Y = SIDE_TAB_Y の範囲
+    e = PCB_W / 2
+    sa, sb = S_PCB_END - SIDE_TAB_Y[1], S_PCB_END - SIDE_TAB_Y[0]
+    beam = side_prism([(e + 0.25, WALL_FRONT - 0.3), (e + 0.25 + 1.2, WALL_FRONT - 0.3),
+                       (e + 0.25 + 1.2, kb + 1.6), (e + 0.25, kb + 1.6)], sa, sb)
+    hook = side_prism([(e + 0.3, kb + 0.05), (e - 0.9, kb + 0.05), (e + 0.3, kb + 1.6)], sa, sb)
+    body = body.union(beam).union(hook)
 
     _chk('before LED', body)
     # ---- LED スリット + 裏の窓貼り付け凹み
@@ -525,8 +542,10 @@ def export_pcb_dxf(path):
                        dxfattribs={"layer": "Edge.Cuts"})
         rect(cx + sx * TAB_X - TAB_W / 2 - 0.5, L - 1.5, cx + sx * TAB_X + TAB_W / 2 + 0.5, L,
              "TAB_KEEPOUT")
-        rect(cx + sx * TAB_X_BOT - TAB_W / 2 - 0.5, 0, cx + sx * TAB_X_BOT + TAB_W / 2 + 0.5, 1.5,
-             "TAB_KEEPOUT")
+        if sx > 0:
+            rect(cx + sx * TAB_X_BOT - TAB_W / 2 - 0.5, 0, cx + sx * TAB_X_BOT + TAB_W / 2 + 0.5, 1.5,
+                 "TAB_KEEPOUT")
+    rect(0, SIDE_TAB_Y[0] - 0.5, 1.5, SIDE_TAB_Y[1] + 0.5, "TAB_KEEPOUT")
     msp.add_text("LULUNE BOARD (front view)", height=2, dxfattribs={"layer": "NOTES"}).set_placement((0, L + 3))
 
     # ---- アンテナ基板の裏：PN7161 などの帯（アンテナより下）

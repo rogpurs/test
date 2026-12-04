@@ -87,15 +87,16 @@ def load_fp(spec):
         return tps63802_footprint()
     fp = pcbnew.FootprintLoad(FPLIB + lib + ".pretty", name)
     fp.SetFPID(pcbnew.LIB_ID(lib, name))
-    if name.startswith("ESP32-WROOM"):
+    if name.startswith("ESP32-"):
+        y0, y1 = (-12.5, 13.45) if "S3" in name else (-15.99, 10.0)
         # ライブラリの外形はアンテナの張り出し用の T 字の禁止域を含む → モジュール本体だけにする
         for g in list(fp.GraphicalItems()):
             if g.GetLayer() == pcbnew.F_CrtYd:
                 fp.Remove(g)
         r = pcbnew.FP_SHAPE(fp)
         r.SetShape(pcbnew.SHAPE_T_RECT)
-        r.SetStart0(pcbnew.VECTOR2I(mm(-9.25), mm(-15.99)))
-        r.SetEnd0(pcbnew.VECTOR2I(mm(9.25), mm(10.0)))
+        r.SetStart0(pcbnew.VECTOR2I(mm(-9.25), mm(y0)))
+        r.SetEnd0(pcbnew.VECTOR2I(mm(9.25), mm(y1)))
         r.SetLayer(pcbnew.F_CrtYd)
         r.SetWidth(mm(0.05))
         fp.Add(r)
@@ -274,7 +275,7 @@ def place():
         fp.SetOrientationDegrees(p["rot"])
         fp.Flip(fp.GetPosition(), True)             # 裏面へ（左右反転）
         for pad in list(fp.Pads()):                 # 端子台の位置決めピン穴（KF128 には無い）
-            if pad.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH and p["ref"] == "J1":
+            if pad.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH and p["ref"] == "J1" and False:
                 fp.Remove(pad)
         for pad in fp.Pads():
             num = pad.GetNumber()
@@ -352,10 +353,8 @@ def place():
     ya = 17.5
     seg("RXP", pcbnew.B_Cu, [n16, (n16[0], ya - 0.3), (n16[0] - 0.3, ya), (cp[0] + 0.3, ya),
                              (cp[0], ya + 0.3), (cp[0], cp[1])])
-    # Q1 の GND は ESP の 1 番ピン（GND）へ直結（ベタだけだと孤立しやすい）
-    seg("GND", pcbnew.B_Cu, [(13.95, 7.1), (14.34, 7.49), (15.75, 7.49)], 0.3)
-    # 端子の極性表示（裏のシルク）
-    for txt, x, y in (("+", 5.0, 7.9 - 0.2), ("-", 2.46, 7.7), ("SPK+", 8.95, 5.9), ("-", 11.0, 5.9)):
+    # コネクタの表示（裏のシルク）
+    for txt, x, y in D.SILK_TEXT:
         t = pcbnew.PCB_TEXT(board)
         t.SetText(txt)
         t.SetPosition(V(x, y))
@@ -365,7 +364,7 @@ def place():
         t.SetTextThickness(mm(0.15))
         board.Add(t)
     # 裏返した QFN の放熱パッドから表の GND ベタへビア（U3: 3×3、U4: 1）
-    for ref, num, n, pitch in (("U3", "41", 3, 1.2), ("U4", "17", 1, 0)):
+    for ref, num, n, pitch in (("U3", "41", 3, 1.2), ("U4", "9", 2, 1.0)):
         fp = board.FindFootprintByReference(ref)
         for pad in fp.Pads():
             if pad.GetNumber() == num and pad.GetSize().x > pcbnew.FromMM(1.0):
