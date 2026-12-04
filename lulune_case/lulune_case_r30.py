@@ -81,7 +81,7 @@ PCB_INFO = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)
 MIC_HOLE_D, MIC_TUBE_OD = 1.6, 4.0   # マイクの音の穴（正面）＋ 基板の表まで届く筒（音がケース内に回らない）
 BTN_DISH_D, BTN_DISH_DEPTH = 18.0, 0.6   # タッチボタン：指が収まる浅い皿形のくぼみ（ステッカー不要）
 BTN_ICON_DEPTH = 0.5                 # くぼみの底に彫るベルのマーク
-SIDE_FILLET = 3.0                    # 側面まわりの角の丸み
+SIDE_FILLET = 1.0                    # 側面まわりの角の丸み（ひさしの縁が 3mm なので 1.0 が上限。大きいと形が壊れる）
 PCB_HOLES = [(-31.5, -18.5), (31.5, -18.5), (-31.5, 18.5), (31.5, 18.5)]   # 基板中心から
 Y_PCB_FACE = Y_IN - PCB_GAP
 
@@ -277,7 +277,7 @@ def bell_icon(x, z, y0):
            (-1.2, 3.5), (-2.4, 2.6), (-3.0, 1.0), (-3.4, -1.6)]
     # この平面の y 軸は上（+Z）向き（xDir=-X, normal=+Y → yDir = normal × xDir = +Z）
     w = cq.Workplane(pl).polyline(pts).close().extrude(3)
-    w = w.union(cq.Workplane(pl).center(0, -3.5).circle(0.9).extrude(3))
+    w = w.union(cq.Workplane(pl).center(0, -3.2).circle(0.9).extrude(3))
     w = w.union(cq.Workplane(pl).center(0, 4.3).circle(0.6).extrude(3))
     return w
 
@@ -287,12 +287,8 @@ def make_body():
            (Y_HOOD, BODY_H - HOOD_EDGE), (SB, BODY_H)]
     radii = [FILLET, FILLET, CREASE_R, FILLET, FILLET, FILLET, FILLET]
     body = rounded_prism_yz(pts, radii, -BODY_W / 2, BODY_W / 2)
-    for r in (SIDE_FILLET, 2.0, 1.5, 1.0):
-        try:
-            body = body.faces("<X or >X").edges().fillet(r)
-            break
-        except Exception:
-            continue
+    body = body.faces("<X or >X").edges().fillet(SIDE_FILLET)
+    assert body.val().isValid(), "側面の丸みで形が壊れた"
     # 中を抜く（外形を肉厚分だけ内側に、背面は全面開口）
     inner = (cq.Workplane("YZ").polyline(pts).close().offset2D(-WALL, "intersection")
              .extrude(2 * INNER_HW).translate((-INNER_HW, 0, 0)))
@@ -484,6 +480,7 @@ def main(stages):
     P = build()
     if "parts" in stages:
         for k in ("base", "body"):
+            assert P[k].val().isValid() and len(P[k].val().Solids()) == 1, k + " の形が不正"
             cq.exporters.export(P[k], os.path.join(od, f"lulune_{k}.step"))
             cq.exporters.export(P[k], os.path.join(orddir, f"lulune_{k}.stl"),
                                 tolerance=0.02, angularTolerance=0.1)
