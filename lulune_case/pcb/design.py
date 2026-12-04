@@ -80,7 +80,9 @@ part("J4", "GT-USB-7051A", "Connector_USB:USB_C_Receptacle_G-Switch_GT-USB-7051x
       "A4": "VBUS", "B4": "VBUS", "A9": "VBUS", "B9": "VBUS",
       "A5": "CC1", "B5": "CC2", "A6": "USB_DP", "B6": "USB_DP", "A7": "USB_DN", "B7": "USB_DN",
       "A8": "", "B8": ""}, (27.0, 22.0), 0,
-     [("A4", "VBUS"), ("A5", "CC1"), ("B5", "CC2"), ("A6", "D+"), ("A7", "D-"), ("A1", "GND"), ("S1", "SHIELD")],
+     [("A4", "VBUS"), ("B4", "VBUS"), ("A9", "VBUS"), ("B9", "VBUS"), ("A5", "CC1"), ("B5", "CC2"),
+      ("A6", "D+"), ("B6", "D+"), ("A7", "D-"), ("B7", "D-"),
+      ("A1", "GND"), ("B1", "GND"), ("A12", "GND"), ("B12", "GND"), ("S1", "SHIELD")],
      note="USB-C 縦型（裏から差す）")
 R("R2", "5.1k", "CC1", "GND", (21.0, 25.5), 90, L_5K1)
 R("R17", "5.1k", "CC2", "GND", (33.0, 25.5), 90, L_5K1)
