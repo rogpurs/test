@@ -18,6 +18,7 @@ Lulune 屋外NFCリーダー ケース  ― RYRR30D 版（パラメトリック 
 
 実行:  python lulune_case_r30.py   → out_r30/ に STEP・STL・チェック結果・PNG、order_r30/ に発注用 STL
 """
+import json
 import math
 import os
 import sys
@@ -74,8 +75,10 @@ Y_HOOD = YFT + HOOD_OVER
 PCB_W, PCB_H, PCB_T = 70.0, 45.0, 1.6
 PCB_Z0 = 48.5
 PCB_GAP = 1.0                        # 正面内面 ～ 基板の表面（表は銅の電極だけ）
-PCB_PARTS = 3.5
-PCB_PARTS_HW = 27.0                  # 裏の部品を置ける左右の範囲（電池ツメの逃げ）
+# 裏の部品の外形と高さ（pcb/parts3d.py が基板から書き出す）・マイク・ボタン・LED の位置
+PCB_INFO = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "pcb", "parts_3d.json")))
+MIC_HOLE_D, MIC_TUBE_OD = 1.2, 4.0   # マイクの音の穴（正面）＋ 基板の表まで届く筒（音がケース内に回らない）
+BTN_STICKER_D = 18.0                 # タッチボタン位置のステッカー凹み
 PCB_HOLES = [(-31.5, -18.5), (31.5, -18.5), (-31.5, 18.5), (31.5, 18.5)]   # 基板中心から
 Y_PCB_FACE = Y_IN - PCB_GAP
 
@@ -88,7 +91,7 @@ BAT_ARM_Z = (BAT_Z0 + 10.0, BAT_Z0 + BAT_H - 10.0)
 
 # --- スピーカー（uxcell 70×30×17、PH2.0 付き。穴位置は仮 → 実測で直す） ---
 SPK_W, SPK_H, SPK_D = 70.0, 30.0, 17.0
-SPK_Z0 = 14.6
+SPK_Z0 = 8.0
 SPK_GAP = 3.0                        # コーンの面 ～ 正面内面（音の小部屋）
 SPK_PADS = [(-31.5, -11.0), (31.5, -11.0), (-31.5, 11.0), (31.5, 11.0)]  # 両面テープを貼る台（中心から）
 SPK_TAPE = 1.0                       # 両面テープ（VHB 等）の厚み
@@ -109,7 +112,7 @@ LEDGE_D_SIDE = 1.4
 
 # --- 下ねじ（いたずら防止 M3 ピン付きトルクス タッピング × 10mm、台座に直接ねじ込む） ---
 BASE_Z0 = 6.0
-BOSS_W, BOSS_D, BOSS_H = 18.0, 10.0, 8.0
+BOSS_W, BOSS_D, BOSS_H = 18.0, 8.5, 8.0
 TAP_PILOT = 2.5                      # M3 タッピング（いたずら防止ねじ）の下穴
 SCREW_CLR = 3.4
 PAD_R, PAD_H = 6.0, 5.0
@@ -331,6 +334,14 @@ def make_body():
     body = body.cut(front_wp(Y_IN - 1, 0, LED_Z).rect(SLIT_L, SLIT_W).extrude(WALL + 2))
     body = body.cut(front_wp(Y_IN - 0.5, 0, LED_Z).rect(LED_WIN_L, LED_WIN_W).extrude(1.0))
 
+    # マイク：正面の小穴 + 内側の筒（基板の表、マイクの音の穴を囲む）
+    mx, mz = pcb_xz(PCB_INFO["mic"][0], PCB_INFO["mic"][1] + PCB_INFO["mic_port_dy"])
+    body = body.union(cyl_y(mx, mz, MIC_TUBE_OD / 2, Y_PCB_FACE + 0.15, Y_IN + 0.01))
+    body = body.cut(cyl_y(mx, mz, MIC_HOLE_D / 2, Y_PCB_FACE - 1, Y_FRONT + 1))
+    # タッチボタン：電極の真正面に丸いステッカー凹み（ここを触るとインターホン）
+    bx, bz = pcb_xz(*PCB_INFO["btn"])
+    body = body.cut(cyl_y(bx, bz, BTN_STICKER_D / 2, Y_FRONT - STICKER_DEPTH, Y_FRONT + 1))
+
     # ステッカー凹み：NFC マーク（斜面・アンテナの真正面）/ ロゴ（スピーカーの前）
     ax0, ax1, ay0, ay1 = MOD_ANT
     ss, xa = mod_sx((ax0 + ax1) / 2, (ay0 + ay1) / 2)
@@ -373,9 +384,20 @@ def make_pcb_ref():
     return b
 
 
+def pcb_xz(bx, by):
+    """基板の「表から見た図」の座標 → ケースの (X, Z)（表から見て右 = ケースの −X）"""
+    return -(bx - PCB_W / 2), PCB_Z0 + by
+
+
 def make_pcb_parts_ref():
     y1 = Y_PCB_FACE - PCB_T
-    return box(-PCB_PARTS_HW, PCB_PARTS_HW, y1 - PCB_PARTS, y1, PCB_Z0 + 1, PCB_Z0 + PCB_H - 1)
+    w = None
+    for p in PCB_INFO["parts"]:
+        xa, za = pcb_xz(p["x0"], p["y0"])
+        xb, zb = pcb_xz(p["x1"], p["y1"])
+        b = box(min(xa, xb), max(xa, xb), y1 - p["h"], y1, za, zb)
+        w = b if w is None else w.union(b)
+    return w
 
 
 def make_bat_ref():

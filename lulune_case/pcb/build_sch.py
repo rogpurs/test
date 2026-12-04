@@ -25,18 +25,7 @@ def q(s):
 FONT = "(effects (font (size 1.27 1.27)))"
 FONT_H = "(effects (font (size 1.27 1.27)) hide)"
 
-GROUPS = [
-    ("電源（電池 / USB-C → VBAT → LDO 3.3V）", ["J1", "Q1", "R1", "D3", "C1", "U2", "C2", "C3",
-                                              "J2", "R2", "R17"]),
-    ("ESP32-S3", ["U1", "C5", "C6", "R3", "C7", "R4", "J3", "J4", "R5", "R6", "C8"]),
-    ("音声アンプ（NS4168）", ["U4", "C9", "C10"]),
-    ("LED（リバースマウント）", ["D1", "D2", "R7", "R8"]),
-    ("NFC PN7161", ["U3", "Y1", "C11", "C12", "C13", "C14", "C15", "C16", "C17", "C18", "C19", "C20",
-                    "C21", "C22", "C23", "R9", "R10", "R11", "R12"]),
-    ("アンテナ整合（TX1 側 / TX2 側）", ["L2", "C24", "C26", "C28", "C30", "C32", "R13", "R15", "C34",
-                                       "L3", "C25", "C27", "C29", "C31", "C33", "R14", "R16", "C35",
-                                       "AE1"]),
-]
+GROUPS = D.GROUPS
 
 
 def sym_def(name, pins, kind):
@@ -90,9 +79,6 @@ def sym_def(name, pins, kind):
 def build():
     root = uid()
     parts = {p["ref"]: p for p in D.P}
-    # アンテナ（コイル）も回路図に記号として載せる（基板では銅パターン）
-    parts["AE1"] = dict(ref="AE1", value="NFC antenna 45x45 3T (PCB)", fp="", lcsc="",
-                        pins={"1": D.ANT_NETS[0], "2": D.ANT_NETS[1]}, sym="L", dnp=False, note="")
     libs, placed, labels, ncs, texts = {}, [], [], [], []
     X0, Y0 = 30 * G, 20 * G
     col_x = X0
