@@ -79,18 +79,20 @@ part("U2", "ME6211C33M5G-N", "Package_TO_SOT_SMD:SOT-23-5", "C82942",
 C("C2", "1uF", "VBAT", "GND", (35.0, 27.5), 90, L_1U)
 C("C3", "22uF", "+3V3", "GND", (41.6, 27.5), 90, L_22U_0805, C0805)
 
-# USB-C（縦型＝裏から差す。本体を外したときに差して書き込む）。ESP32-C6 の USB に直結（変換 IC なし）
-part("J4", "GT-USB-7051A", "Connector_USB:USB_C_Receptacle_G-Switch_GT-USB-7051x", "C2843970",
+# USB-C（横型 16P、表から見て左の辺に口。基板をケースから外して差し、書き込む）。ESP32-C6 の USB に直結
+#   TYPE-C 16P QTWT（C5187472）：ランドは HRO TYPE-C-31-M-12 と同じ寸法
+USBC_POS = (3.65, 19.0)                   # 口（シェルの前端）が基板の左の辺 X=0
+part("J4", "TYPE-C 16P QTWT", "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12", "C5187472",
      {"A1": "GND", "B1": "GND", "A12": "GND", "B12": "GND", "S1": "GND",
       "A4": "VBUS", "B4": "VBUS", "A9": "VBUS", "B9": "VBUS",
       "A5": "CC1", "B5": "CC2", "A6": "USB_DP", "B6": "USB_DP", "A7": "USB_DN", "B7": "USB_DN",
-      "A8": "", "B8": ""}, (27.0, 22.0), 0,
+      "A8": "", "B8": ""}, USBC_POS, 90,
      [("A4", "VBUS"), ("B4", "VBUS"), ("A9", "VBUS"), ("B9", "VBUS"), ("A5", "CC1"), ("B5", "CC2"),
       ("A6", "D+"), ("B6", "D+"), ("A7", "D-"), ("B7", "D-"),
       ("A1", "GND"), ("B1", "GND"), ("A12", "GND"), ("B12", "GND"), ("S1", "SHIELD")],
-     note="USB-C 縦型（裏から差す）")
-R("R2", "5.1k", "CC1", "GND", (21.0, 25.5), 90, L_5K1)
-R("R17", "5.1k", "CC2", "GND", (33.0, 25.5), 90, L_5K1)
+     note="USB-C 横型 16P（左の辺）")
+R("R2", "5.1k", "CC1", "GND", (11.0, 15.5), 90, L_5K1)
+R("R17", "5.1k", "CC2", "GND", (11.0, 22.5), 90, L_5K1)
 
 # 電池電圧（1M / 1M → IO0 = ADC1_CH0）。残量はファームで電圧から換算
 R("R5", "1M", "VBAT", "VBAT_ADC", (41.5, 20.0), 90, L_1M)
@@ -118,7 +120,7 @@ part("L1", "10uH", "Inductor_SMD:L_Changjiang_FNR5040S", "C167967",
      {"1": "BST_IN", "2": "BST_SW"}, (22.0, 33.0), 0, "L", note="FNR5040S100MT")
 part("D4", "B5819W", "Diode_SMD:D_SOD-123", "C8598", {"1": "NFC_5V", "2": "BST_SW"}, (22.0, 37.6), 0,
      [("1", "K"), ("2", "A")])
-R("R22", "75k", "NFC_5V", "BST_FB", (16.0, 41.0), 0, "C25798")
+R("R22", "75k", "NFC_5V", "BST_FB", (16.0, 41.0), 0, "C23242", fp="Resistor_SMD:R_0603_1608Metric")
 R("R23", "10k", "BST_FB", "GND", (16.0, 42.5), 0, L_10K)
 C("C41", "22uF", "NFC_5V", "GND", (26.5, 33.5), 90, L_22U_0805, C0805)
 C("C42", "22uF", "NFC_5V", "GND", (26.5, 37.2), 90, L_22U_0805, C0805)

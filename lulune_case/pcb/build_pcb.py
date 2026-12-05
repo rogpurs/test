@@ -213,22 +213,23 @@ def electrode_keepouts(board):
                           for i in range(32)], "NO_ROUTE_BTN")
 
 
+def usb_preroute(board, dp, dn):
+    """横型 USB-C：同じ列に B7(D-) A6(D+) A7(D-) B6(D+) と交互に並ぶ。ビアなしで部品面だけでまとめる
+    D+ ＝ A6 と B6 をパッドの内側（コネクタの下）で回してつなぐ、D- ＝ A7 と B7 をパッドの外側でつなぐ"""
+    B = pcbnew.B_Cu
+    x = 7.695                                     # パッドの列の中心（design.USBC_POS から）
+    for a, b in (((x, 18.75), (6.55, 18.75)), ((6.55, 18.75), (6.55, 19.75)), ((6.55, 19.75), (x, 19.75)),
+                 ((x, 19.75), (9.8, 19.75))):
+        add_seg(board, a, b, 0.2, B, dp)
+    for a, b in (((x, 19.25), (9.0, 19.25)), ((9.0, 19.25), (9.0, 18.25)), ((x, 18.25), (9.8, 18.25))):
+        add_seg(board, a, b, 0.2, B, dn)
+
+
 def preroute(board):
     """自動配線が通せない細かい所だけ先に配線して固定（USB-C の D+/D- の交差）"""
     B, F = pcbnew.B_Cu, pcbnew.F_Cu
     n = board.FindNet
-    # USB-C：DN は上下の列のすき間を斜めに（裏）、DP はビア 2 個で表を通す
-    dn, dp = n("USB_DN"), n("USB_DP")
-    add_seg(board, (26.62, 22.76), (26.62, 22.30), 0.2, B, dn)
-    add_seg(board, (26.62, 22.30), (27.41, 21.70), 0.2, B, dn)
-    add_seg(board, (27.41, 21.70), (27.41, 21.24), 0.2, B, dn)
-    # （ピンの真上下はコネクタの突起の禁止域なので、横へ逃がしてからビア）
-    for a, b in (((27.41, 22.76), (27.41, 23.50)), ((27.41, 23.50), (28.0, 23.50)), ((28.0, 23.50), (28.3, 24.3)),
-                 ((26.62, 21.24), (26.62, 20.50)), ((26.62, 20.50), (26.0, 20.50)), ((26.0, 20.50), (25.7, 19.7))):
-        add_seg(board, a, b, 0.15, B, dp)
-    add_via(board, (28.3, 24.3), dp)
-    add_via(board, (25.7, 19.7), dp)
-    add_seg(board, (28.3, 24.3), (25.7, 19.7), 0.2, F, dp)
+    usb_preroute(board, n("USB_DP"), n("USB_DN"))
 
 
 def copper_zone(board, layer, net, pts):

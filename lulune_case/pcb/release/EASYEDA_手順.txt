@@ -1,4 +1,4 @@
-Lulune 基板（v9・70×45mm・2層・JLCPCB Economic PCBA・Top 面実装）EasyEDA Pro での仕上げ手順
+Lulune 基板（v9.1・70×45mm・2層・JLCPCB Economic PCBA・Top 面実装）EasyEDA Pro での仕上げ手順
 
 ■ v9 の変更（v8 から）
 - マイコン ESP32-S3 → ESP32-C6-WROOM-1-N8（C5366877。ESP32 系で Economic 実装できる数少ないモジュール。USB 内蔵なので変換 IC 不要）
@@ -6,6 +6,11 @@ Lulune 基板（v9・70×45mm・2層・JLCPCB Economic PCBA・Top 面実装）Ea
 - マイク：LMD2718B261-OA1（C5373236、PDM、下に音の穴）。音の穴の位置は v8 と同じ → 発注済みケースそのまま
 - 温湿度センサー（SHT40）なし
 - 部品はすべて「Top」面。基板の形・穴・電極・LED・コネクタの位置は v8 と同じ（ケースと干渉なしを確認済み）
+
+■ v9.1 の変更（v9 から、見積もり結果を反映）
+- J4：縦型 USB-C → 横型 16P「TYPE-C 16P QTWT」（C5187472）。表から見て左の辺（EasyEDA の画面では右の辺）に口
+  → 基板をケースから外して差し、書き込む（ケースに付けたままでは差せない）
+- R22（75k）：0402 → 0603（C23242、Basic）
 
 ■ 中身
 - lulune_board.kicad_pro / .kicad_sch / .kicad_pcb ... KiCad プロジェクト（部品配置・ネジ穴・GND ベタ・電極まで済み、配線だけ未）
@@ -20,15 +25,16 @@ Lulune 基板（v9・70×45mm・2層・JLCPCB Economic PCBA・Top 面実装）Ea
    - NO_ROUTE_PROX / NO_ROUTE_BTN：Bottom の電極の上は線を通さない
    - ESP32_ANTENNA：アンテナの下（画面の左端の中ほど）は両面とも線・ベタ禁止
 3. 配線幅：電源系（VBUS, VBAT, BAT_IN, +3V3, GND, BST_IN, BST_SW, NFC_5V, SPK+, SPK-）は 0.4mm、それ以外 0.2mm、間隔 0.15mm
-4. USB-C の D+/D- は配線済み・固定。自動配線（Auto Router）は「既存の配線を残す」で
+4. USB-C の D+/D-（コネクタのすぐ後ろ）は配線済み・固定。自動配線（Auto Router）は「既存の配線を残す」で
    → 線はなるべく Top（部品面）に。Bottom は電極を避けて最小限
 5. 銅箔を再生成（GND ベタ・電極）→ DRC。次の指摘は問題なし（部品の推奨寸法どおり）
    - D1/D2（LED の穴）と U6（マイクの音の穴）の穴とパッドの間隔
+   - J4 のシルクが基板の端で切れる（印刷されないだけ）
 6. JLCPCB に発注：PCB 1.6mm・2層、PCB Assembly は「Economic」「Top side」、数量 2
    - BOM/CPL は EasyEDA から出したものを使う
    - J5/J6（テストパッド）とネジ穴は実装不要
    - 部品の確認画面で U1・U6・U8・U9 の向き（1 番ピンの印）を一度見ておく
 
 ■ 書き込み
-- USB-C を差すだけで書き込める（ESP32-C6 内蔵の USB）。うまくいかないときは J5（IO9）と J6（GND）を
+- 基板をケースから外し、USB-C を差すだけで書き込める（ESP32-C6 内蔵の USB）。うまくいかないときは J5（IO9）と J6（GND）を
   ピンセットでつないだまま USB を差す → 書き込みモード

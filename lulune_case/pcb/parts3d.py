@@ -14,8 +14,8 @@ import design as D  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 # 高さ（データシート値、わからないものは多めに）
 HEIGHT = {"ESP32-S3-WROOM-1": 3.2, "ESP32-C6-WROOM-1": 3.2, "LinkMems": 1.0, "JST_PH_S2B-PH-SM4-TB": 6.0, "Molex_PicoBlade_53261": 3.5,
-          "USB_C_Receptacle_G-Switch_GT-USB-7051": 9.0, "L_Changjiang_FNR5040S": 4.0, "HSOP-8": 1.8,
-          "SOT-23": 1.3, "D_SOD-123": 1.4, "C_0805": 1.4, "C_0603": 1.0, "R_0402": 0.6, "C_0402": 0.6,
+          "USB_C_Receptacle_G-Switch_GT-USB-7051": 9.0, "HRO_TYPE-C-31-M-12": 3.3, "L_Changjiang_FNR5040S": 4.0, "HSOP-8": 1.8,
+          "SOT-23": 1.3, "D_SOD-123": 1.4, "C_0805": 1.4, "C_0603": 1.0, "R_0603": 0.6, "R_0402": 0.6, "C_0402": 0.6,
           "ICS-43434": 1.1, "SHT4x": 0.6, "ReverseMount": 0.8, "TestPoint": 0.1}
 
 b = pcbnew.LoadBoard(os.path.join(HERE, "out", "lulune_board_placed.kicad_pcb"))
