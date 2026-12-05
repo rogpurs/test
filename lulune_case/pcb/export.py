@@ -21,7 +21,7 @@ with open(os.path.join(REL,"lulune_board_BOM.csv"),"w",newline="",encoding="utf-
     w=csv.writer(f); w.writerow(["Comment","Designator","Footprint","LCSC Part #","Qty","Note"])
     for (val,fp,lc,note),refs in groups.items():
         w.writerow([val,",".join(refs),fp,lc,len(refs),note])
-# CPL（基板の左下が原点、裏面実装）
+# CPL（KiCad の画面＝部品面から見て左下が原点、Top 面実装）
 H=D.BOARD_H
 with open(os.path.join(REL,"lulune_board_CPL.csv"),"w",newline="",encoding="utf-8") as f:
     w=csv.writer(f); w.writerow(["Designator","Mid X","Mid Y","Layer","Rotation"])
@@ -30,8 +30,8 @@ with open(os.path.join(REL,"lulune_board_CPL.csv"),"w",newline="",encoding="utf-
         pos=fp.GetPosition()
         x=pcbnew.ToMM(pos.x)-100; y=H-(pcbnew.ToMM(pos.y)-100)
         w.writerow([fp.GetReference(),f"{x:.3f}mm",f"{y:.3f}mm","Bottom" if fp.IsFlipped() else "Top",f"{fp.GetOrientationDegrees()%360:.1f}"])
-z=os.path.join(REL,"lulune_board_v8.zip")
+z=os.path.join(REL,"lulune_board_v9_for_easyeda.zip")
 with zipfile.ZipFile(z,"w",zipfile.ZIP_DEFLATED) as zf:
-    for n in ("lulune_board.kicad_pro","lulune_board.kicad_sch","lulune_board.kicad_pcb"):
+    for n in ("lulune_board.kicad_pro","lulune_board.kicad_sch","lulune_board.kicad_pcb","lulune_board_BOM.csv","lulune_board_CPL.csv","lulune_board_placement.png","lulune_board_front.png","EASYEDA_手順.txt"):
         zf.write(os.path.join(REL,n),n)
 print("ok",z, "BOM lines",len(groups))

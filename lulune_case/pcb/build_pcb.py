@@ -83,8 +83,10 @@ def tps63802_footprint():
 
 def load_fp(spec):
     lib, name = spec.split(":")
-    if lib == "lulune":
-        return tps63802_footprint()
+    if lib == "lulune":                            # 自作フットプリント（lulune.pretty）
+        fp = pcbnew.FootprintLoad(os.path.join(HERE, "lulune.pretty"), name)
+        fp.SetFPID(pcbnew.LIB_ID(lib, name))
+        return fp
     fp = pcbnew.FootprintLoad(FPLIB + lib + ".pretty", name)
     fp.SetFPID(pcbnew.LIB_ID(lib, name))
     if name.startswith("ESP32-"):
@@ -212,7 +214,7 @@ def electrode_keepouts(board):
 
 
 def preroute(board):
-    """自動配線が通せない細かい所だけ先に配線して固定（USB-C の D+/D- の交差、SHT40 のまわり）"""
+    """自動配線が通せない細かい所だけ先に配線して固定（USB-C の D+/D- の交差）"""
     B, F = pcbnew.B_Cu, pcbnew.F_Cu
     n = board.FindNet
     # USB-C：DN は上下の列のすき間を斜めに（裏）、DP はビア 2 個で表を通す
@@ -227,20 +229,6 @@ def preroute(board):
     add_via(board, (28.3, 24.3), dp)
     add_via(board, (25.7, 19.7), dp)
     add_seg(board, (28.3, 24.3), (25.7, 19.7), 0.2, F, dp)
-    # SHT40（U7）：本体の下は禁止域なのでピンの外側の端から。SDA は C44 の上を通って R9、SCL は C44 の下 → R9 と R10 の間 → R10
-    sda, scl, v33 = n("I2C_SDA"), n("I2C_SCL"), n("+3V3")
-    for a, b in (((20.9, 2.9), (21.5, 3.5)), ((21.5, 3.5), (21.5, 3.7)), ((21.5, 3.7), (23.3, 3.7)), ((23.3, 3.7), (23.3, 5.51)),
-                 ((23.3, 5.51), (24.0, 5.51))):
-        add_seg(board, a, b, 0.2, B, sda)
-    for a, b in (((20.9, 2.1), (20.9, 1.0)), ((20.9, 1.0), (24.6, 1.0)), ((24.6, 1.0), (24.6, 5.0)),
-                 ((24.6, 5.0), (25.2, 5.51))):
-        add_seg(board, a, b, 0.2, B, scl)
-    # 3V3：U7 の 3 番 → ビア → 表 → ビア → C44
-    add_seg(board, (19.1, 2.1), (18.4, 2.1), 0.25, B, v33)
-    add_via(board, (18.4, 2.1), v33)
-    add_seg(board, (18.4, 2.1), (21.65, 1.95), 0.3, F, v33)
-    add_via(board, (21.65, 1.95), v33)
-    add_seg(board, (21.65, 1.95), (22.5, 2.02), 0.3, B, v33)
 
 
 def copper_zone(board, layer, net, pts):
@@ -383,7 +371,17 @@ def place():
     pw = board.GetDesignSettings().m_NetSettings.m_NetClasses["Power"]
     for n in D.POWER_NETS:
         get_net(board, n).SetNetClass(pw)
+    flip_whole(board)
     return board
+
+
+def flip_whole(board):
+    """ここまでは「表から見た図・部品は裏」で作ってある → 基板ごと左右に裏返して、部品面を KiCad の F.Cu（Top）にする。
+    物の形は同じ（JLC の Economic PCBA は Top 面実装のみ）。KiCad の画面は電池側から見た図になる"""
+    c = V(D.BOARD_W / 2, D.BOARD_H / 2)
+    items = list(board.GetFootprints()) + list(board.GetTracks()) + list(board.Zones()) + list(board.GetDrawings())
+    for it in items:
+        it.Flip(c, True)
 
 
 def set_netclass_text(path):

@@ -1,19 +1,34 @@
-Lulune 基板（v8・70×45mm・2層）EasyEDA Pro での仕上げ手順
+Lulune 基板（v9・70×45mm・2層・JLCPCB Economic PCBA・Top 面実装）EasyEDA Pro での仕上げ手順
+
+■ v9 の変更（v8 から）
+- マイコン ESP32-S3 → ESP32-C6-WROOM-1-N8（C5366877。ESP32 系で Economic 実装できる数少ないモジュール。USB 内蔵なので変換 IC 不要）
+- タッチ：TTP223-BA6 ×2（C6 にはタッチ機能がないため。待機 1.7µA）
+- マイク：LMD2718B261-OA1（C5373236、PDM、下に音の穴）。音の穴の位置は v8 と同じ → 発注済みケースそのまま
+- 温湿度センサー（SHT40）なし
+- 部品はすべて「Top」面。基板の形・穴・電極・LED・コネクタの位置は v8 と同じ（ケースと干渉なしを確認済み）
 
 ■ 中身
 - lulune_board.kicad_pro / .kicad_sch / .kicad_pcb ... KiCad プロジェクト（部品配置・ネジ穴・GND ベタ・電極まで済み、配線だけ未）
-- lulune_board_BOM.csv / lulune_board_CPL.csv ... 部品表と実装位置（JLCPCB 実装用・LCSC 番号入り）
-- lulune_board_placement.png / lulune_board_front.png ... 配置図（裏＝部品面 / 表＝電極面）
+- lulune_board_BOM.csv / lulune_board_CPL.csv ... 部品表と実装位置（LCSC 番号入り、確認用）
+- lulune_board_placement.png ... 部品面（Top＝電池側）
+- lulune_board_front.png ... 電極面（Bottom＝ケースの正面側）
+  ※ EasyEDA の画面は「電池側から見た図」になる（ケースの正面から見ると左右逆）。ESP32 のアンテナは画面の左端
 
 ■ 手順
 1. EasyEDA Pro → ファイル → インポート → KiCad → この zip を選ぶ
 2. 禁止領域はファイルに入れてある（自分で作らなくてよい）
-   - NO_ROUTE_PROX / NO_ROUTE_BTN：表の電極の上は線を通さない
-   - ESP32 のアンテナの下（表から見て右端の中ほど、幅 7×高さ 20mm）は両面とも線・ベタ禁止（KiCad では設定済み）
+   - NO_ROUTE_PROX / NO_ROUTE_BTN：Bottom の電極の上は線を通さない
+   - ESP32_ANTENNA：アンテナの下（画面の左端の中ほど）は両面とも線・ベタ禁止
 3. 配線幅：電源系（VBUS, VBAT, BAT_IN, +3V3, GND, BST_IN, BST_SW, NFC_5V, SPK+, SPK-）は 0.4mm、それ以外 0.2mm、間隔 0.15mm
-4. 細かい所（USB-C の D+/D-、温湿度センサー U7 のまわり）は配線済み・固定。自動配線では「既存の配線を残す」で
-   自動配線（Auto Router）→ 線はなるべく裏（B.Cu＝部品面）に。表は電極を避けて最小限
-5. 銅箔を再生成（GND ベタ・電極）→ DRC エラー 0 を確認
-6. JLCPCB に発注：PCB 1.6mm・2層・緑（色は自由）、SMT 実装は「裏面（Bottom）」
-   - 部品はすべて裏面。BOM/CPL は EasyEDA から出したものを使う（この CSV は確認用）
+4. USB-C の D+/D- は配線済み・固定。自動配線（Auto Router）は「既存の配線を残す」で
+   → 線はなるべく Top（部品面）に。Bottom は電極を避けて最小限
+5. 銅箔を再生成（GND ベタ・電極）→ DRC。次の指摘は問題なし（部品の推奨寸法どおり）
+   - D1/D2（LED の穴）と U6（マイクの音の穴）の穴とパッドの間隔
+6. JLCPCB に発注：PCB 1.6mm・2層、PCB Assembly は「Economic」「Top side」、数量 2
+   - BOM/CPL は EasyEDA から出したものを使う
    - J5/J6（テストパッド）とネジ穴は実装不要
+   - 部品の確認画面で U1・U6・U8・U9 の向き（1 番ピンの印）を一度見ておく
+
+■ 書き込み
+- USB-C を差すだけで書き込める（ESP32-C6 内蔵の USB）。うまくいかないときは J5（IO9）と J6（GND）を
+  ピンセットでつないだまま USB を差す → 書き込みモード
