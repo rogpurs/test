@@ -81,10 +81,12 @@ C("C3", "22uF", "+3V3", "GND", (25.25, 12.0), 270, L_22U_0805, C0805)
 
 # USB-C（横型 16P、表から見て左の辺に口。基板をケースから外して差し、書き込む）。ESP32-C6 の USB に直結
 #   TYPE-C 16P QTWT（C5187472）：ランドは HRO TYPE-C-31-M-12 と同じ寸法
+#   VBUS は A9/B4 だけ基板でつなぐ（A4/B9 = VBUS_B はプラグの中で VBUS とつながっている。真裏がタッチ電極で
+#   2 組を結ぶ線が通せないため。0.5A 程度なので 2 ピンで十分）
 USBC_POS = (3.65, 19.0)                   # 口（シェルの前端）が基板の左の辺 X=0
 part("J4", "TYPE-C 16P QTWT", "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12", "C5187472",
      {"A1": "GND", "B1": "GND", "A12": "GND", "B12": "GND", "S1": "GND",
-      "A4": "VBUS", "B4": "VBUS", "A9": "VBUS", "B9": "VBUS",
+      "A4": "VBUS_B", "B4": "VBUS", "A9": "VBUS", "B9": "VBUS_B",
       "A5": "CC1", "B5": "CC2", "A6": "USB_DP", "B6": "USB_DP", "A7": "USB_DN", "B7": "USB_DN",
       "A8": "", "B8": ""}, USBC_POS, 90,
      [("A4", "VBUS"), ("B4", "VBUS"), ("A9", "VBUS"), ("B9", "VBUS"), ("A5", "CC1"), ("B5", "CC2"),

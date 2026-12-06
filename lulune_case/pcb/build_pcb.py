@@ -225,7 +225,7 @@ def usb_preroute(board, dp, dn):
         add_seg(board, a, b, 0.2, B, dn)
     # 重なったパッド（A4/B9、A9/B4 = VBUS、A1/B12、A12/B1 = GND）は EasyEDA では別物扱い → 短い線で両方に触れておく
     n = board.FindNet
-    for y, net, w in ((16.55, "VBUS", 0.4), (21.45, "VBUS", 0.4), (15.75, "GND", 0.3), (22.25, "GND", 0.3)):
+    for y, net, w in ((16.55, "VBUS_B", 0.4), (21.45, "VBUS", 0.4), (15.75, "GND", 0.3), (22.25, "GND", 0.3)):
         add_seg(board, (x, y), (8.8, y), w, B, n(net))
     # J4 まわりの GND はベタ任せにせず線で：R2/R17 の GND → シェルの足、J4 の GND → シェル、電池の GND → シェル
     g = n("GND")
