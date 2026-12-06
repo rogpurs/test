@@ -346,7 +346,11 @@ def place():
     gnd_zone(board, pcbnew.B_Cu, gnd)
     electrode_side_gnd(board, gnd)
     # 表面＝静電センサーの電極（GND ベタは電極から 2mm 離す）。裏に GND の部品がある所は U 字に切り欠く
-    for name, sh, via0 in ((("PROX_E"), ELEC["PROX_E"], (6.5, 36.5)), ("BTN_E", ELEC["BTN_E"], D.BTN_CENTER)):
+    def pad_design(ref, num):
+        p = next(p for p in board.FindFootprintByReference(ref).Pads() if p.GetNumber() == num).GetPosition()
+        return (pcbnew.ToMM(p.x) - OX, OY + D.BOARD_H - pcbnew.ToMM(p.y))
+    # 電極のビアは、つながるタッチ IC のピン（U8/U9 の 3 番）のいちばん近くに
+    for name, sh, via0 in (("PROX_E", ELEC["PROX_E"], (6.5, 36.5)), ("BTN_E", ELEC["BTN_E"], pad_design("U9", "3"))):
         zone_from_sps(board, pcbnew.F_Cu, get_net(board, name), sh)
         add_via(board, via_inside(sh, via0), get_net(board, name))
     # コネクタの表示（裏のシルク）
@@ -444,8 +448,8 @@ def electrode_shapes(board):
         ux, uy = (ux / L, uy / L) if L > 0.5 else (1.0, 0.0)
         vx, vy = -uy, ux
         # 幅は 1 本分だけ（ほかの GND パッドは部品面の短い線でこの切り欠きのビアへ）
-        s0, s1 = -NOTCH_W / 2 - 0.4, NOTCH_W / 2 + 0.4
-        a0 = max(L - 1.5, -D.BTN_R + 3.0)
+        s0, s1 = -NOTCH_W / 2 - 0.9, NOTCH_W / 2 + 0.9
+        a0 = max(L - 3.0, -D.BTN_R + 3.0)
         a1 = D.BTN_R + ELEC_GAP + 0.6
         pts = [(cx + ux * a + vx * t, cy + uy * a + vy * t) for a, t in ((a0, s0), (a1, s0), (a1, s1), (a0, s1))]
         notch_b.BooleanAdd(sps(pts), pcbnew.SHAPE_POLY_SET.PM_FAST)
@@ -592,14 +596,16 @@ def gnd_fanout(board):
                     samp = [pcbnew.VECTOR2I(mm(px + (x - px) * k / max(1, int(L_ / 0.1))), mm(py + (y - py) * k / max(1, int(L_ / 0.1))))
                             for k in range(max(1, int(L_ / 0.1)) + 1)]
                     own = p.GetEffectivePolygon()
+                    samp_all = samp
                     samp = [sp for sp in samp if not own.Collide(sp, 0)]   # 自分のパッドの中は見ない（部品の寸法どおり）
                     hit = False
                     for q in pads:
                         if q is p or (q.GetNetname() == "GND" and q.GetAttribute() != pcbnew.PAD_ATTRIB_NPTH):
                             continue
                         if q.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH:
-                            qc = q.GetPosition(); rr = mm(pcbnew.ToMM(max(q.GetDrillSize().x, q.GetDrillSize().y)) / 2 + 0.15 + 0.4)
-                            if any((sp - qc).EuclideanNorm() < rr for sp in samp):
+                            qc = q.GetPosition(); rr = mm(pcbnew.ToMM(max(q.GetDrillSize().x, q.GetDrillSize().y)) / 2 + 0.15 + 0.25)
+                            # 穴とのすき間は線の全体で見る（EasyEDA はパッドの中の線も測る）
+                            if any((sp - qc).EuclideanNorm() < rr for sp in samp_all):
                                 hit = True; break
                             continue
                         if not q.IsOnLayer(pcbnew.B_Cu):

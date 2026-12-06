@@ -1,4 +1,4 @@
-Lulune 基板（v11.1・70×45mm・2層・JLCPCB Economic PCBA・Top 面実装）EasyEDA Pro での仕上げ手順
+Lulune 基板（v11.2・70×45mm・2層・JLCPCB Economic PCBA・Top 面実装）EasyEDA Pro での仕上げ手順
 
 ■ v9 の変更（v8 から）
 - マイコン ESP32-S3 → ESP32-C6-WROOM-1-N8（C5366877。ESP32 系で Economic 実装できる数少ないモジュール。USB 内蔵なので変換 IC 不要）
@@ -6,6 +6,13 @@ Lulune 基板（v11.1・70×45mm・2層・JLCPCB Economic PCBA・Top 面実装�
 - マイク：LMD2718B261-OA1（C5373236、PDM、下に音の穴）。音の穴の位置は v8 と同じ → 発注済みケースそのまま
 - 温湿度センサー（SHT40）なし
 - 部品はすべて「Top」面。基板の形・穴・電極・LED・コネクタの位置は v8 と同じ（ケースと干渉なしを確認済み）
+
+■ v11.2：v11.1 の DRC 指摘を直した
+- TOUCH_BTN・LED_R・+3V3（タッチ IC まわり）も配線済みに。電極のビアはタッチ IC のピンのそばへ
+- ESP32-C6 のまわりの線・部品は 0.12mm 余分に空けた（EasyEDA が ESP32 を自分のライブラリの形に置き換えると、
+  パッドが少し大きくなるため）。線は ESP32 のパッドの真ん中近くで終わるようにした
+- R9・R26 を ESP32 から 0.3〜0.4mm 離した（ケースには関係なし）
+- LED の穴のそばの GND の線をなくした（線で別の所からつないだ）
 
 ■ v11.1：v11 の DRC 指摘を直した
 - 自動配線がつなぎ損ねた BST_IN・NFC_SW_G を配線済みに。USB_DP/DN も配線済み（マイクの穴に近づけないため）

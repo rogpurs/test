@@ -27,6 +27,8 @@ CLR = 0.15                    # 間隔
 MARGIN = 0.035                 # 格子の誤差分の余裕
 EDGE = 0.3                    # 基板の縁からの距離
 W_SIG, W_PWR = 0.2, 0.4
+U1_EXTRA = 0.12
+W_PWR_MIN = 0.25
 VIA_D, VIA_DRILL = 0.6, 0.3
 VIA_COST = 14.0               # ビア 1 個 ≒ 0.7mm 分
 FCU_COST = 1.25               # 表面（アンテナ側の GND 面）はなるべく使わない
@@ -113,7 +115,7 @@ class Router:
         self.b = board
         self.nets = {}               # net 名 → {"pads": [...], "w": 幅}
         # cover[w][layer]：他のネットの銅から（間隔＋その幅の半分）以内の点の数（ネット別の数は own で引く）
-        self.widths = (W_SIG, W_PWR)
+        self.widths = (W_SIG, W_PWR_MIN, W_PWR)
         self.cover = {w: np.zeros((2, NY, NX), np.int16) for w in self.widths}
         self.vcover = np.zeros((2, NY, NX), np.int16)   # ビアを置けない（ビア半径＋間隔）
         self.items = {}              # net → [(kind, layer(s), geom)]  後で own を作る用
@@ -127,20 +129,20 @@ class Router:
         j0, j1, i0, i1, m = sl
         pass
 
-    def add_pad(self, pad, net):
+    def add_pad(self, pad, net, extra=0.0):
         for li, L in enumerate(LAYERS):
             if not pad.IsOnLayer(L):
                 continue
             for w in self.widths:
                 s = pcbnew.SHAPE_POLY_SET()
-                pad.TransformShapeToPolygon(s, L, mm(CLR + w / 2 + MARGIN), mm(0.005))
+                pad.TransformShapeToPolygon(s, L, mm(CLR + w / 2 + MARGIN + extra), mm(0.005))
                 sl = crop(poly_mask(sps_polys(s)))
                 if sl:
                     j0, j1, i0, i1, m = sl
                     self.cover[w][li, j0:j1, i0:i1] += m
                     self.items.setdefault(net, []).append(("m", li, w, sl))
             s = pcbnew.SHAPE_POLY_SET()
-            pad.TransformShapeToPolygon(s, L, mm(CLR + VIA_D / 2 + MARGIN), mm(0.005))
+            pad.TransformShapeToPolygon(s, L, mm(CLR + VIA_D / 2 + MARGIN + extra), mm(0.005))
             sl = crop(poly_mask(sps_polys(s)))
             if sl:
                 j0, j1, i0, i1, m = sl
@@ -202,6 +204,7 @@ class Router:
     def load(self):
         b = self.b
         self.fixed_tracks, self.fixed_vias = [], []
+        self.deep = set()
         self.pads = {}
         self.plabel = {}
         for fp in b.GetFootprints():
@@ -229,7 +232,11 @@ class Router:
                     self.hardvia[j0:j1, i0:i1] |= m
                     # 細い線用は幅に合わせて（簡単のため太い方で塞ぐ）
                     continue
-                self.add_pad(pad, net)
+                # ESP32-C6（U1）：EasyEDA が自分の部品ライブラリの形（パッドが少し大きい）に置き換えるので、
+                # まわりは 0.12mm 余分に空け、線はパッドの真ん中近くで終える
+                if fp.GetReference() == "U1":
+                    self.deep.add(pad.m_Uuid.AsString())
+                self.add_pad(pad, net, U1_EXTRA if fp.GetReference() == "U1" else 0.0)
                 if net:
                     self.pads.setdefault(net, []).append(pad)
         for t in b.GetTracks():
@@ -303,7 +310,8 @@ class Router:
 
     def pad_cells(self, pad, li):
         s = pcbnew.SHAPE_POLY_SET()
-        pad.TransformShapeToPolygon(s, LAYERS[li], mm(-0.02), mm(0.005))
+        sh = -0.3 if pad.m_Uuid.AsString() in getattr(self, "deep", ()) else -0.02
+        pad.TransformShapeToPolygon(s, LAYERS[li], mm(sh), mm(0.005))
         m = poly_mask(sps_polys(s))
         if not m.any():
             p = pad.GetPosition()
@@ -479,7 +487,7 @@ class Router:
                 if path:
                     break
             if not path and w > W_SIG:
-                wn = W_SIG
+                wn = W_PWR_MIN               # 電源は細くても 0.25mm（EasyEDA の Power 規則）
                 free2, vfree2 = self.free_map(net, wn)
                 for mg in (2.0, 6.0, 100.0):
                     sj = np.argwhere(tree.any(axis=0))

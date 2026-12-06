@@ -46,7 +46,7 @@ for f in b.GetFootprints():
 for key, pc in todo:
     ok = False
     for w in (0.3, 0.25):
-        free, vfree = r.free_map("GND", A.W_PWR if w > 0.28 else A.W_SIG)
+        free, vfree = r.free_map("GND", A.W_PWR if w > 0.28 else A.W_PWR_MIN)
         path = r.astar("GND", w, pc, tgt & free, free, vfree, (0, A.NY, 0, A.NX))
         if path:
             r.commit("GND", w, path)

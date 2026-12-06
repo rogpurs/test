@@ -13,7 +13,7 @@ r.load()
 r.failed = []
 for n in (sys.argv[1:] or NETS):
     f = r.route_net(n)
-    print(n, "fail" if f else "ok", flush=True)
+    print(n, "fail " + str([x for x in r.failed if x[0] == n]) if f else "ok", flush=True)
 for t in r.new_tracks:
     pass
 r.write()
