@@ -149,6 +149,36 @@ def _text_sps(text, weight, cap, track, x, y, align, mirror):
     return out
 
 
+def _no_holes(acc):
+    """穴のある形（o や e の中）を、穴を通る縦の線で左右に切って、穴のない形だけにする。
+    EasyEDA は KiCad の「切れ目でつないだ穴」を読めず、穴が埋まってしまうため。"""
+    out, todo = [], []
+    acc = pcbnew.SHAPE_POLY_SET(acc); acc.Simplify(pcbnew.SHAPE_POLY_SET.PM_FAST)
+    for i in range(acc.OutlineCount()):
+        one = pcbnew.SHAPE_POLY_SET(); one.AddOutline(acc.COutline(i))
+        for h in range(acc.HoleCount(i)): one.AddHole(acc.CHole(i, h))
+        todo.append(one)
+    big, ov = mm(1000), mm(0.002)
+    guard = 0
+    while todo:
+        guard += 1; assert guard < 200000, "_no_holes が終わらない"
+        one = todo.pop()
+        if one.HoleCount(0) == 0:
+            out.append(pcbnew.SHAPE_LINE_CHAIN(one.COutline(0))); continue
+        bb = one.CHole(0, 0).BBox(); cx = bb.GetX() + max(2, min(bb.GetWidth() // 2, mm(0.02)))   # 穴の左端のすぐ右（必ず穴の中を通る）
+        ob = one.BBox()
+        for x0, x1 in ((ob.GetX() - big, cx + ov), (cx - ov, ob.GetRight() + big)):
+            r = pcbnew.SHAPE_POLY_SET(); r.NewOutline()
+            for px, py in ((x0, ob.GetY() - 10), (x1, ob.GetY() - 10), (x1, ob.GetBottom() + 10), (x0, ob.GetBottom() + 10)):
+                r.Append(int(px), int(py))
+            half = pcbnew.SHAPE_POLY_SET(one); half.BooleanIntersection(r, pcbnew.SHAPE_POLY_SET.PM_FAST)
+            for j in range(half.OutlineCount()):
+                q = pcbnew.SHAPE_POLY_SET(); q.AddOutline(half.COutline(j))
+                for h in range(half.HoleCount(j)): q.AddHole(half.CHole(j, h))
+                todo.append(q)
+    return out
+
+
 def add_user_silk(board):
     for g in list(board.Groups()):
         if g.GetName() == "USER_SILK":
@@ -162,10 +192,9 @@ def add_user_silk(board):
     for side, text, weight, cap, track, x, y, align in TEXTS:
         layers.append((pcbnew.F_SilkS if side == "F" else pcbnew.B_SilkS, _text_sps(text, weight, cap, track, x, y, align, side == "B")))
     for layer, acc in layers:
-        acc.Fracture(pcbnew.SHAPE_POLY_SET.PM_FAST)
-        for i in range(acc.OutlineCount()):
+        for ol in _no_holes(acc):
             s = pcbnew.PCB_SHAPE(board); s.SetShape(pcbnew.SHAPE_T_POLY)
-            p = pcbnew.SHAPE_POLY_SET(); p.AddOutline(acc.COutline(i))
+            p = pcbnew.SHAPE_POLY_SET(); p.AddOutline(ol)
             s.SetPolyShape(p); s.SetFilled(True); s.SetWidth(0); s.SetLayer(layer)
             board.Add(s); grp.AddItem(s); n += 1
     return n
