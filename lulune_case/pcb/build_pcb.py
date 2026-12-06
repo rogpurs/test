@@ -227,6 +227,20 @@ def usb_preroute(board, dp, dn):
     n = board.FindNet
     for y, net, w in ((16.55, "VBUS", 0.4), (21.45, "VBUS", 0.4), (15.75, "GND", 0.3), (22.25, "GND", 0.3)):
         add_seg(board, (x, y), (8.8, y), w, B, n(net))
+    # J4 まわりの GND はベタ任せにせず線で：R2/R17 の GND → シェルの足、J4 の GND → シェル、電池の GND → シェル
+    g = n("GND")
+    for p, q, w in (((11.0, 14.99), (7.5, 14.99), 0.3), ((8.8, 15.75), (8.8, 14.99), 0.3),
+                    ((11.0, 23.01), (7.5, 23.01), 0.3), ((8.8, 22.25), (8.8, 23.01), 0.3),
+                    ((9.0, 8.35), (9.0, 12.3), 0.4), ((9.0, 12.3), (7.8, 13.5), 0.4), ((7.8, 13.5), (6.78, 14.68), 0.4)):
+        add_seg(board, p, q, w, B, g)
+    # CC1 / CC2：VBUS の短い線をよけて J4 へ
+    for net, pts in (("CC1", [(11.0, 16.01), (10.0, 17.0), (9.25, 17.75), (x, 17.75)]),
+                     ("CC2", [(11.0, 21.99), (10.0, 21.0), (9.25, 20.75), (x, 20.75)])):
+        for p, q in zip(pts, pts[1:]):
+            add_seg(board, p, q, 0.2, B, n(net))
+    # 位置決めピンの穴のまわりは両面とも線・ビア禁止（EasyEDA の穴の間隔 0.2mm を守らせる）
+    for px, py in ((6.25, 16.11), (6.25, 21.89)):
+        rule_area(board, px - 0.75, px + 0.75, py - 0.75, py + 0.75, "NO_ROUTE_USB_PEG", tracks=True, vias=True, pour=False)
 
 
 def preroute(board):

@@ -91,7 +91,7 @@ part("J4", "TYPE-C 16P QTWT", "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12
       ("A6", "D+"), ("B6", "D+"), ("A7", "D-"), ("B7", "D-"),
       ("A1", "GND"), ("B1", "GND"), ("A12", "GND"), ("B12", "GND"), ("S1", "SHIELD")],
      note="USB-C 横型 16P（左の辺）")
-R("R2", "5.1k", "CC1", "GND", (11.0, 15.5), 90, L_5K1)
+R("R2", "5.1k", "CC1", "GND", (11.0, 15.5), 270, L_5K1)
 R("R17", "5.1k", "CC2", "GND", (11.0, 22.5), 90, L_5K1)
 
 # 電池電圧（1M / 1M → IO0 = ADC1_CH0）。残量はファームで電圧から換算
