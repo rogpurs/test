@@ -500,7 +500,7 @@ class Router:
                     continue
             if not path:
                 fails += 1
-                self.failed.append((net, self.plabel[pads[k].m_Uuid.AsString()]))
+                self.failed.append((net, self.plabel[pads[k].m_Uuid.AsString()] if k < len(pads) else f"fixed#{k}"))
                 continue
             self.commit(net, w, path)
             for li, j, i in path:
