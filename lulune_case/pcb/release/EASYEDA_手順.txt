@@ -1,4 +1,4 @@
-Lulune 基板（v11・70×45mm・2層・JLCPCB Economic PCBA・Top 面実装）EasyEDA Pro での仕上げ手順
+Lulune 基板（v11.1・70×45mm・2層・JLCPCB Economic PCBA・Top 面実装）EasyEDA Pro での仕上げ手順
 
 ■ v9 の変更（v8 から）
 - マイコン ESP32-S3 → ESP32-C6-WROOM-1-N8（C5366877。ESP32 系で Economic 実装できる数少ないモジュール。USB 内蔵なので変換 IC 不要）
@@ -6,6 +6,12 @@ Lulune 基板（v11・70×45mm・2層・JLCPCB Economic PCBA・Top 面実装）E
 - マイク：LMD2718B261-OA1（C5373236、PDM、下に音の穴）。音の穴の位置は v8 と同じ → 発注済みケースそのまま
 - 温湿度センサー（SHT40）なし
 - 部品はすべて「Top」面。基板の形・穴・電極・LED・コネクタの位置は v8 と同じ（ケースと干渉なしを確認済み）
+
+■ v11.1：v11 の DRC 指摘を直した
+- 自動配線がつなぎ損ねた BST_IN・NFC_SW_G を配線済みに。USB_DP/DN も配線済み（マイクの穴に近づけないため）
+- ビアを置けなかった GND のピン（U9・C40・R21）は線で GND につないだ。GND の線はすべて 0.25mm 以上
+- LED・マイクの穴と GND の線のすき間を広げた
+- Netlist Error が出たら「Import Changes」をクリックして差分を見る（KiCad では回路図と基板が一致を確認済み）
 
 ■ v11：電極を U 字に切り欠いた（電極の裏の部品の GND を確実にするため）
 - 近づき検知の帯・タッチボタンの電極の、裏に部品がある所だけ切り欠き → 電池側の GND ベタが入り込み、

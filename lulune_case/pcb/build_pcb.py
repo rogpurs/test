@@ -568,7 +568,7 @@ def gnd_fanout(board):
                         same = q.GetNetname() == "GND" and q.GetAttribute() != pcbnew.PAD_ATTRIB_NPTH
                         need = VD / 2 + (0.05 if same else CL)
                         if q.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH:
-                            need = VD / 2 + 0.3 + pcbnew.ToMM(max(q.GetDrillSize().x, q.GetDrillSize().y)) / 2
+                            need = VD / 2 + 0.35 + pcbnew.ToMM(max(q.GetDrillSize().x, q.GetDrillSize().y)) / 2
                             if math.hypot(pcbnew.ToMM(q.GetPosition().x) - x, pcbnew.ToMM(q.GetPosition().y) - y) < need:
                                 bad = True; break
                             continue
@@ -591,12 +591,14 @@ def gnd_fanout(board):
                     L_ = math.hypot(x - px, y - py)
                     samp = [pcbnew.VECTOR2I(mm(px + (x - px) * k / max(1, int(L_ / 0.1))), mm(py + (y - py) * k / max(1, int(L_ / 0.1))))
                             for k in range(max(1, int(L_ / 0.1)) + 1)]
+                    own = p.GetEffectivePolygon()
+                    samp = [sp for sp in samp if not own.Collide(sp, 0)]   # 自分のパッドの中は見ない（部品の寸法どおり）
                     hit = False
                     for q in pads:
                         if q is p or (q.GetNetname() == "GND" and q.GetAttribute() != pcbnew.PAD_ATTRIB_NPTH):
                             continue
                         if q.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH:
-                            qc = q.GetPosition(); rr = mm(pcbnew.ToMM(max(q.GetDrillSize().x, q.GetDrillSize().y)) / 2 + 0.15 + 0.3)
+                            qc = q.GetPosition(); rr = mm(pcbnew.ToMM(max(q.GetDrillSize().x, q.GetDrillSize().y)) / 2 + 0.15 + 0.4)
                             if any((sp - qc).EuclideanNorm() < rr for sp in samp):
                                 hit = True; break
                             continue
@@ -628,8 +630,8 @@ def gnd_fanout(board):
     t = pcbnew.PCB_TRACK(board)
     hole = next(p for p in f.Pads() if p.GetNumber() == "").GetPosition()
     rp = ring.GetPosition()
-    end = pcbnew.VECTOR2I(int(hole.x + (rp.x - hole.x) * 0.6 / 0.54), int(hole.y + (rp.y - hole.y) * 0.6 / 0.54))
-    t.SetStart(p1.GetPosition()); t.SetEnd(end); t.SetWidth(mm(0.2)); t.SetLayer(pcbnew.B_Cu)
+    end = pcbnew.VECTOR2I(int(hole.x + (rp.x - hole.x) * 0.65 / 0.54), int(hole.y + (rp.y - hole.y) * 0.65 / 0.54))
+    t.SetStart(p1.GetPosition()); t.SetEnd(end); t.SetWidth(mm(0.25)); t.SetLayer(pcbnew.B_Cu)
     t.SetNet(gnd); t.SetLocked(True)
     board.Add(t)
 
