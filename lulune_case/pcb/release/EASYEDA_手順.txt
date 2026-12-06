@@ -1,4 +1,4 @@
-Lulune 基板（v10.1・70×45mm・2層・JLCPCB Economic PCBA・Top 面実装）EasyEDA Pro での仕上げ手順
+Lulune 基板（v11・70×45mm・2層・JLCPCB Economic PCBA・Top 面実装）EasyEDA Pro での仕上げ手順
 
 ■ v9 の変更（v8 から）
 - マイコン ESP32-S3 → ESP32-C6-WROOM-1-N8（C5366877。ESP32 系で Economic 実装できる数少ないモジュール。USB 内蔵なので変換 IC 不要）
@@ -6,6 +6,14 @@ Lulune 基板（v10.1・70×45mm・2層・JLCPCB Economic PCBA・Top 面実装�
 - マイク：LMD2718B261-OA1（C5373236、PDM、下に音の穴）。音の穴の位置は v8 と同じ → 発注済みケースそのまま
 - 温湿度センサー（SHT40）なし
 - 部品はすべて「Top」面。基板の形・穴・電極・LED・コネクタの位置は v8 と同じ（ケースと干渉なしを確認済み）
+
+■ v11：電極を U 字に切り欠いた（電極の裏の部品の GND を確実にするため）
+- 近づき検知の帯・タッチボタンの電極の、裏に部品がある所だけ切り欠き → 電池側の GND ベタが入り込み、
+  部品の GND ピンはすぐ横のビアでベタにつながる（電極の面積は帯 −24%、ボタン −20%。感度はタッチ IC が自動調整）
+- 基板の形・穴・電極の位置・LED・コネクタ・マイクの穴は v10 と同じ（ケースはそのまま）
+- 電極への線（PROX_E・BTN_E）、IO9・NFC_PWR・VBUS・NFC_TXD_M・BST_FB は配線済み（EasyEDA の自動配線がつなぎ損ねたもの）
+- USB-C の 2 組目の VBUS ピン（A4/B9 = VBUS_B）は基板ではつながない（プラグの中で VBUS とつながっている）
+- 自動配線では GND は配線しなくてよい（両面の GND ベタ＋ビアでつながる）。最後に銅箔を再生成（Shift+B）
 
 ■ v10.1：EasyEDA の自動配線がつなぎ損ねた PROX_E・IO9・NFC_PWR・VBUS を配線済みにした
   取り込みは毎回「新しいプロジェクト」に（同じプロジェクトに 2 回入れると Netlist Error になる）

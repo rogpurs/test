@@ -342,18 +342,13 @@ def place():
     electrode_keepouts(board)
     preroute(board)
     gnd = get_net(board, "GND")
+    electrode_shapes(board)
     gnd_zone(board, pcbnew.B_Cu, gnd)
     electrode_side_gnd(board, gnd)
-    # 表面＝静電センサーの電極（GND ベタは電極から 2mm 離す）
-    x0, x1, y0, y1 = D.PROX_RECT
-    copper_zone(board, pcbnew.F_Cu, get_net(board, "PROX_E"),
-                [(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
-    cx, cy = D.BTN_CENTER
-    copper_zone(board, pcbnew.F_Cu, get_net(board, "BTN_E"),
-                [(cx + D.BTN_R * math.cos(t * math.pi / 24), cy + D.BTN_R * math.sin(t * math.pi / 24))
-                 for t in range(48)])
-    add_via(board, (6.5, 36.5), get_net(board, "PROX_E"))
-    add_via(board, (cx, cy), get_net(board, "BTN_E"))
+    # 表面＝静電センサーの電極（GND ベタは電極から 2mm 離す）。裏に GND の部品がある所は U 字に切り欠く
+    for name, sh, via0 in ((("PROX_E"), ELEC["PROX_E"], (6.5, 36.5)), ("BTN_E", ELEC["BTN_E"], D.BTN_CENTER)):
+        zone_from_sps(board, pcbnew.F_Cu, get_net(board, name), sh)
+        add_via(board, via_inside(sh, via0), get_net(board, name))
     # コネクタの表示（裏のシルク）
     for txt, x, y in D.SILK_TEXT:
         t = pcbnew.PCB_TEXT(board)
@@ -393,33 +388,135 @@ def place():
 ELEC_GAP = 2.0                   # 電極面の GND ベタと電極のすき間（感度を落とさないため）
 
 
-def electrode_side_gnd(board, gnd):
-    """電極面にも GND ベタ（電極のまわり 2mm とアンテナの下は抜く）。部品面のベタが線で分断されても
-    GND のピンごとのビアでこちらにつながる"""
-    z = pcbnew.ZONE(board)
-    z.SetLayer(pcbnew.F_Cu)
-    z.SetNet(gnd)
-    z.SetLocalClearance(mm(0.25))
-    z.SetMinThickness(mm(0.2))
-    z.SetPadConnection(pcbnew.ZONE_CONNECTION_THERMAL)
-    z.SetThermalReliefGap(mm(0.25))
-    z.SetThermalReliefSpokeWidth(mm(0.3))
-    o = z.Outline()
-    o.NewOutline()
-    for x, y in ((0.3, 0.3), (D.BOARD_W - 0.3, 0.3), (D.BOARD_W - 0.3, D.BOARD_H - 0.3), (0.3, D.BOARD_H - 0.3)):
-        o.Append(V(x, y))
-    g = ELEC_GAP
+NOTCH_W = 2.0                    # 切り欠きに入る GND の幅（ビア 0.6 ＋ すき間）
+NOTCH_GAP = 1.0                  # 切り欠きの GND と電極のすき間
+ELEC = {}                        # 電極の形（KiCad 座標の SHAPE_POLY_SET）と GND ベタの穴
+
+
+def sps(pts):
+    s = pcbnew.SHAPE_POLY_SET()
+    s.NewOutline()
+    for x, y in pts:
+        s.Append(V(x, y))
+    return s
+
+
+def rect_along(p, q, w):
+    """p→q を中心線にした幅 w の長方形（設計座標）"""
+    dx, dy = q[0] - p[0], q[1] - p[1]
+    L = math.hypot(dx, dy) or 1.0
+    nx, ny = -dy / L * w / 2, dx / L * w / 2
+    return sps([(p[0] + nx, p[1] + ny), (q[0] + nx, q[1] + ny), (q[0] - nx, q[1] - ny), (p[0] - nx, p[1] - ny)])
+
+
+def electrode_shapes(board):
+    """電極の裏（部品面）に GND のパッドがあれば、そこへ電極の外から GND が入れるように U 字の切り欠きを作る。
+    ELEC["PROX_E"], ELEC["BTN_E"]：電極の形、ELEC["HOLE"]：電極面 GND ベタの穴、ELEC["PLANE_SAFE"]：ビアを置いてよい所"""
     x0, x1, y0, y1 = D.PROX_RECT
-    o.NewHole()
-    for x, y in ((x0 - g, y0 - g), (x1 + g, y0 - g), (x1 + g, y1 + g), (x0 - g, y1 + g)):
-        o.Append(V(max(x, 0.0), min(max(y, 0.0), D.BOARD_H)))
     cx, cy = D.BTN_CENTER
-    r = D.BTN_R + g
-    o.NewHole()
-    for t in range(48):
-        o.Append(V(max(cx + r * math.cos(t * math.pi / 24), 0.0), max(cy + r * math.sin(t * math.pi / 24), 0.0)))
-    o.Simplify(pcbnew.SHAPE_POLY_SET.PM_FAST) if hasattr(o, "Simplify") else None
+    prox = sps([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
+    btn = sps([(cx + D.BTN_R * math.cos(t * math.pi / 24), cy + D.BTN_R * math.sin(t * math.pi / 24)) for t in range(48)])
+    gnd_pads = []
+    for f in board.GetFootprints():
+        if f.GetReference() in ("U1", "U4"):
+            continue
+        for p in f.Pads():
+            if p.GetNetname() == "GND" and p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD and p.IsOnLayer(pcbnew.B_Cu):
+                c = p.GetPosition()
+                gnd_pads.append((pcbnew.ToMM(c.x) - OX, OY + D.BOARD_H - pcbnew.ToMM(c.y)))
+    g = ELEC_GAP + 0.3
+    notch_p, notch_b = pcbnew.SHAPE_POLY_SET(), pcbnew.SHAPE_POLY_SET()
+    # 近づき検知の帯：下から切り欠く。上の 3mm は残して電極を 1 枚につなげておく（その上のパッドは短い線でビアへ）
+    tip_max = y1 - 3.0 - NOTCH_GAP
+    in_b = []
+    for dx, dy in gnd_pads:
+        # 電極の真裏（すき間の帯より内側）のパッドだけ。すき間の帯のパッドはビアを外へ出せる
+        if x0 - g <= dx <= x1 + g and y0 + 0.5 <= dy <= y1 + g:
+            notch_p.BooleanAdd(rect_along((dx, min(dy + NOTCH_W / 2, tip_max)), (dx, y0 - ELEC_GAP - 0.6), NOTCH_W),
+                               pcbnew.SHAPE_POLY_SET.PM_FAST)
+        elif math.hypot(dx - cx, dy - cy) < D.BTN_R - 0.5:
+            in_b.append((dx, dy))
+    # タッチボタン：パッドの集まりの方向から 1 本だけ切り欠く（C の字。電極は 1 枚のまま）
+    if in_b:
+        mx = sum(p[0] for p in in_b) / len(in_b); my = sum(p[1] for p in in_b) / len(in_b)
+        ux, uy = mx - cx, my - cy
+        L = math.hypot(ux, uy)
+        ux, uy = (ux / L, uy / L) if L > 0.5 else (1.0, 0.0)
+        vx, vy = -uy, ux
+        # 幅は 1 本分だけ（ほかの GND パッドは部品面の短い線でこの切り欠きのビアへ）
+        s0, s1 = -NOTCH_W / 2 - 0.4, NOTCH_W / 2 + 0.4
+        a0 = max(L - 1.5, -D.BTN_R + 3.0)
+        a1 = D.BTN_R + ELEC_GAP + 0.6
+        pts = [(cx + ux * a + vx * t, cy + uy * a + vy * t) for a, t in ((a0, s0), (a1, s0), (a1, s1), (a0, s1))]
+        notch_b.BooleanAdd(sps(pts), pcbnew.SHAPE_POLY_SET.PM_FAST)
+    out = {}
+    for name, base, notch in (("PROX_E", prox, notch_p), ("BTN_E", btn, notch_b)):
+        e = pcbnew.SHAPE_POLY_SET(base)
+        if notch.OutlineCount():
+            cut = pcbnew.SHAPE_POLY_SET(notch); cut.Inflate(mm(NOTCH_GAP), 16)
+            e.BooleanSubtract(cut, pcbnew.SHAPE_POLY_SET.PM_STRICTLY_SIMPLE)
+        out[name] = e
+        hole = pcbnew.SHAPE_POLY_SET(base); hole.Inflate(mm(ELEC_GAP), 16)
+        if notch.OutlineCount():
+            hole.BooleanSubtract(notch, pcbnew.SHAPE_POLY_SET.PM_STRICTLY_SIMPLE)
+        out.setdefault("HOLE", pcbnew.SHAPE_POLY_SET()).BooleanAdd(hole, pcbnew.SHAPE_POLY_SET.PM_STRICTLY_SIMPLE)
+        print(name, "切り欠き", notch.OutlineCount(), "電極の面積 %.0f → %.0f mm²" % (base.Area() / 1e12, e.Area() / 1e12))
+    plane = sps([(0.3, 0.3), (D.BOARD_W - 0.3, 0.3), (D.BOARD_W - 0.3, D.BOARD_H - 0.3), (0.3, D.BOARD_H - 0.3)])
+    plane.BooleanSubtract(out["HOLE"], pcbnew.SHAPE_POLY_SET.PM_STRICTLY_SIMPLE)
+    fr = pcbnew.SHAPE_POLY_SET(plane); fr.Fracture(pcbnew.SHAPE_POLY_SET.PM_STRICTLY_SIMPLE)
+    out["PLANE_ZONE"] = fr          # 穴つきの外形のままだと KiCad 7 の反転で落ちるので、穴をつないだ 1 本の外形に
+    out["PLANE"] = plane
+    safe = pcbnew.SHAPE_POLY_SET(plane); safe.Deflate(mm(0.55), 16)
+    out["PLANE_SAFE"] = safe
+    ELEC.clear(); ELEC.update(out)
+
+
+def zone_from_sps(board, layer, net, sh, gnd_style=False):
+    z = pcbnew.ZONE(board)
+    z.SetLayer(layer)
+    z.SetNet(net)
+    z.SetMinThickness(mm(0.2))
+    if gnd_style:
+        z.SetLocalClearance(mm(0.25))
+        z.SetPadConnection(pcbnew.ZONE_CONNECTION_THERMAL)
+        z.SetThermalReliefGap(mm(0.25))
+        z.SetThermalReliefSpokeWidth(mm(0.3))
+    else:
+        z.SetLocalClearance(mm(0.4))
+        z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
+        z.SetAssignedPriority(1)
+    o = z.Outline()
+    for i in range(sh.OutlineCount()):
+        o.NewOutline()
+        ol = sh.COutline(i)
+        for k in range(ol.PointCount()):
+            o.Append(ol.CPoint(k))
+        for h in range(sh.HoleCount(i)):
+            o.NewHole()
+            hl = sh.CHole(i, h)
+            for k in range(hl.PointCount()):
+                o.Append(hl.CPoint(k))
     board.Add(z)
+
+
+def via_inside(sh, p0):
+    """電極の中で p0 にいちばん近い、ビアを置ける点（設計座標）"""
+    safe = pcbnew.SHAPE_POLY_SET(sh); safe.Deflate(mm(0.8), 16)
+    best = None
+    for i in range(-40, 41):
+        for j in range(-40, 41):
+            x, y = p0[0] + i * 0.25, p0[1] + j * 0.25
+            if safe.Contains(V(x, y)):
+                d = math.hypot(i, j)
+                if best is None or d < best[0]:
+                    best = (d, (x, y))
+    return best[1]
+
+
+def electrode_side_gnd(board, gnd):
+    """電極面にも GND ベタ（電極のまわり 2mm は抜く。U 字の切り欠きには入り込む）。部品面のベタが線で分断されても
+    GND のピンごとのビアでこちらにつながる"""
+    zone_from_sps(board, pcbnew.F_Cu, gnd, ELEC["PLANE_ZONE"], gnd_style=True)
 
 
 def _seg_d(p, a, b):
@@ -443,9 +540,8 @@ def gnd_fanout(board):
     x0, x1, y0, y1 = D.PROX_RECT
     cx, cy = D.BTN_CENTER
     def near_electrode(x, y):
-        dx, dy = x - OX, OY + D.BOARD_H - y
-        if x0 - 1.2 <= dx <= x1 + 1.2 and y0 - 1.2 <= dy <= y1 + 1.2: return True
-        return math.hypot(dx - cx, dy - cy) < D.BTN_R + 1.2
+        # 電極面の GND ベタ（切り欠きの中も含む）にしっかり乗る所だけ
+        return not ELEC["PLANE_SAFE"].Contains(pcbnew.VECTOR2I(mm(x), mm(y)))
     added = 0
     for f in board.GetFootprints():
         for p in f.Pads():
@@ -458,9 +554,9 @@ def gnd_fanout(board):
             c = p.GetPosition(); px, py = pcbnew.ToMM(c.x), pcbnew.ToMM(c.y)
             half = max(pcbnew.ToMM(p.GetSize().x), pcbnew.ToMM(p.GetSize().y)) / 2
             done = False
-            for dist in (half + 0.45, half + 0.65, half + 0.9, half + 1.2):
-                for k in range(16):
-                    a = k * math.pi / 8
+            for dist in (half + 0.45, half + 0.65, half + 0.9, half + 1.2, half + 1.6, half + 2.2, half + 3.0, half + 4.0):
+                for k in range(32):
+                    a = k * math.pi / 16
                     x, y = px + dist * math.cos(a), py + dist * math.sin(a)
                     if not (OX + 0.8 < x < OX + D.BOARD_W - 0.8 and OY + 0.8 < y < OY + D.BOARD_H - 0.8): continue
                     if near_electrode(x, y): continue
@@ -492,9 +588,25 @@ def gnd_fanout(board):
                     if bad: continue
                     if any(math.hypot(vx - x, vy - y) < (VD + vw) / 2 + CL for vx, vy, vw, _ in vias): continue
                     # 線（パッド中心 → ビア）が他のパッドに触れないか
-                    mid = pcbnew.VECTOR2I(mm((px + x) / 2), mm((py + y) / 2))
-                    if any(q is not p and q.GetNetname() != "GND" and q.GetEffectivePolygon().Collide(mid, mm(0.15 + CL))
-                           for q in pads if q.GetAttribute() != pcbnew.PAD_ATTRIB_NPTH):
+                    L_ = math.hypot(x - px, y - py)
+                    samp = [pcbnew.VECTOR2I(mm(px + (x - px) * k / max(1, int(L_ / 0.1))), mm(py + (y - py) * k / max(1, int(L_ / 0.1))))
+                            for k in range(max(1, int(L_ / 0.1)) + 1)]
+                    hit = False
+                    for q in pads:
+                        if q is p or (q.GetNetname() == "GND" and q.GetAttribute() != pcbnew.PAD_ATTRIB_NPTH):
+                            continue
+                        if q.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH:
+                            qc = q.GetPosition(); rr = mm(pcbnew.ToMM(max(q.GetDrillSize().x, q.GetDrillSize().y)) / 2 + 0.15 + 0.3)
+                            if any((sp - qc).EuclideanNorm() < rr for sp in samp):
+                                hit = True; break
+                            continue
+                        if not q.IsOnLayer(pcbnew.B_Cu):
+                            continue
+                        poly = q.GetEffectivePolygon()
+                        if any(poly.Collide(sp, mm(0.15 + CL + 0.02)) for sp in samp):
+                            hit = True; break
+                    if hit or any(z.GetDoNotAllowTracks() and z.IsOnLayer(pcbnew.B_Cu) and z.Outline().Contains(sp)
+                                  for z in rule for sp in samp):
                         continue
                     t = pcbnew.PCB_TRACK(board)
                     t.SetStart(c); t.SetEnd(P); t.SetWidth(mm(0.3)); t.SetLayer(pcbnew.B_Cu); t.SetNet(gnd); t.SetLocked(True)
