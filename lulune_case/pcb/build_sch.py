@@ -44,6 +44,8 @@ def sym_def(name, pins, kind):
         if kind == "LED":
             body.append("(polyline (pts (xy -1 1) (xy -1 -1) (xy 1 0) (xy -1 1)) (stroke (width 0.2) (type default)) "
                         "(fill (type none)))")
+    elif kind == "IC" and not pins:                 # ネジ穴など：端子なしの丸
+        body.append("(circle (center 0 0) (radius 2.54) (stroke (width 0.254) (type default)) (fill (type none)))")
     elif kind == "TP":
         body.append("(circle (center 0 0) (radius 1.016) (stroke (width 0.254) (type default)) (fill (type none)))")
         pin_s.append(f'(pin passive line (at -5.08 0 0) (length 4.064) (name "~" {FONT}) (number "1" {FONT}))')
@@ -53,7 +55,7 @@ def sym_def(name, pins, kind):
         left = pins[: (n + 1) // 2]
         right = pins[(n + 1) // 2:]
         rows = max(len(left), len(right))
-        wmax = max(len(p[1]) for p in pins)
+        wmax = max((len(p[1]) for p in pins), default=2)
         w = max(7.62, round((wmax * 1.27 + 2.54) / G) * G)
         h = rows * G + G
         body.append(f"(rectangle (start -{w} {h / 2}) (end {w} -{h / 2}) (stroke (width 0.254) (type default)) "

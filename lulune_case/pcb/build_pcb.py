@@ -324,7 +324,10 @@ def place():
         board.Add(fp)
         fp.SetPosition(V(*p["pos"]))
         fp.SetOrientationDegrees(p["rot"])
-        fp.Flip(fp.GetPosition(), True)             # 裏面へ（左右反転）
+        if p["fp"].startswith("MountingHole"):      # ネジ穴（回路図にも載せて EasyEDA の照合を合わせる）
+            fp.SetAttributes(fp.GetAttributes() | pcbnew.FP_EXCLUDE_FROM_BOM | pcbnew.FP_EXCLUDE_FROM_POS_FILES)
+        else:
+            fp.Flip(fp.GetPosition(), True)         # 裏面へ（左右反転）
         for pad in list(fp.Pads()):                 # 端子台の位置決めピン穴（KF128 には無い）
             if pad.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH and p["ref"] == "J1" and False:
                 fp.Remove(pad)
@@ -350,15 +353,6 @@ def place():
                  for t in range(48)])
     add_via(board, (6.5, 36.5), get_net(board, "PROX_E"))
     add_via(board, (cx, cy), get_net(board, "BTN_E"))
-    # ケースに留める M2 の穴
-    for x, y in D.HOLES:
-        h = load_fp("MountingHole:MountingHole_2.2mm_M2")
-        h.SetReference("H%d" % (D.HOLES.index((x, y)) + 1))
-        h.SetPosition(V(x, y))
-        h.SetAttributes(h.GetAttributes() | pcbnew.FP_EXCLUDE_FROM_BOM | pcbnew.FP_EXCLUDE_FROM_POS_FILES)
-        h.Reference().SetVisible(False)
-        h.Value().SetVisible(False)
-        board.Add(h)
     # コネクタの表示（裏のシルク）
     for txt, x, y in D.SILK_TEXT:
         t = pcbnew.PCB_TEXT(board)
