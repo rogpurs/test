@@ -364,7 +364,7 @@ def place():
     # 電極のビアは、つながるタッチ IC のピン（U8/U9 の 3 番）のいちばん近くに
     for name, sh, via0 in (("PROX_E", ELEC["PROX_E"], (6.5, 36.5)), ("BTN_E", ELEC["BTN_E"], pad_design("U9", "3"))):
         zone_from_sps(board, pcbnew.F_Cu, get_net(board, name), sh)
-        add_via(board, via_inside(sh, via0), get_net(board, name))
+        add_via(board, via_inside(sh, via0, board), get_net(board, name))
     # コネクタの表示（裏のシルク）
     for txt, x, y in D.SILK_TEXT:
         t = pcbnew.PCB_TEXT(board)
@@ -526,14 +526,15 @@ def zone_from_sps(board, layer, net, sh, gnd_style=False):
     board.Add(z)
 
 
-def via_inside(sh, p0):
-    """電極の中で p0 にいちばん近い、ビアを置ける点（設計座標）"""
+def via_inside(sh, p0, board=None):
+    """電極の中で p0 にいちばん近い、ビアを置ける点（設計座標）。パッドの上には置かない（線でつなぐ）"""
     safe = pcbnew.SHAPE_POLY_SET(sh); safe.Deflate(mm(0.8), 16)
+    pads = [p for f in board.GetFootprints() for p in f.Pads()] if board else []
     best = None
     for i in range(-40, 41):
         for j in range(-40, 41):
             x, y = p0[0] + i * 0.25, p0[1] + j * 0.25
-            if safe.Contains(V(x, y)):
+            if safe.Contains(V(x, y)) and not any(p.GetEffectivePolygon().Collide(V(x, y), mm(0.3 + 0.25)) for p in pads):
                 d = math.hypot(i, j)
                 if best is None or d < best[0]:
                     best = (d, (x, y))

@@ -237,6 +237,15 @@ class Router:
                 if fp.GetReference() == "U1":
                     self.deep.add(pad.m_Uuid.AsString())
                 self.add_pad(pad, net, U1_EXTRA if fp.GetReference() == "U1" else 0.0)
+                # パッドの上にはビアを置かない（自分のネットでも。はんだが穴に吸われる／EasyEDA でつながらない）
+                if pad.GetAttribute() == pcbnew.PAD_ATTRIB_SMD:
+                    s = pcbnew.SHAPE_POLY_SET()
+                    pad.TransformShapeToPolygon(s, pcbnew.F_Cu if pad.IsOnLayer(pcbnew.F_Cu) else pcbnew.B_Cu,
+                                                mm(VIA_D / 2 + 0.05), mm(0.005))
+                    sl = crop(poly_mask(sps_polys(s)))
+                    if sl:
+                        j0, j1, i0, i1, m = sl
+                        self.hardvia[j0:j1, i0:i1] |= m
                 if net:
                     self.pads.setdefault(net, []).append(pad)
         for t in b.GetTracks():
