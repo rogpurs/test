@@ -16,8 +16,8 @@ r = A.Router(b); r.load(); r.failed = []
 # 部品面の GND パッドで、電極面のベタに届くビアがないもの → 線でベタまでつなぐ（擬似ネット "GND"）
 need, good, fill = gnd_targets.targets(b)
 GMASK = np.zeros((2, A.NY, A.NX), bool)
-sh = pcbnew.SHAPE_POLY_SET(fill); sh.Deflate(A.mm(0.4), pcbnew.CORNER_STRATEGY_ROUND_ALL_CORNERS, A.mm(0.01)) \
-    if hasattr(pcbnew, "CORNER_STRATEGY_ROUND_ALL_CORNERS") else sh.Deflate(A.mm(0.4), 16)
+sh = pcbnew.SHAPE_POLY_SET(fill); sh.Deflate(A.mm(0.8), 16) \
+    if True else None
 for i in range(sh.OutlineCount()):
     m = A.poly_mask([A.sps_polys(sh)[i]])
     for h in range(sh.HoleCount(i)):

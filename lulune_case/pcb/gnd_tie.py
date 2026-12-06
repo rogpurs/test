@@ -16,7 +16,7 @@ tgt = np.zeros((2, A.NY, A.NX), bool)
 for L, one in G["main_pieces"]:
     if L != pcbnew.B_Cu:
         continue
-    sh = pcbnew.SHAPE_POLY_SET(one); sh.Deflate(A.mm(0.35), 16)
+    sh = pcbnew.SHAPE_POLY_SET(one); sh.Deflate(A.mm(0.8), 16)
     for i in range(sh.OutlineCount()):
         m = A.poly_mask([A.sps_polys(sh)[i]])
         for h in range(sh.HoleCount(i)):
