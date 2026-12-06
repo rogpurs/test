@@ -149,7 +149,7 @@ esp_names = {"1": "GND", "2": "3V3", "3": "EN", "4": "IO4", "5": "IO5", "6": "IO
              "14": "IO13/D+", "15": "IO9", "16": "IO18", "17": "IO19", "18": "IO20", "19": "IO21",
              "20": "IO22", "21": "IO23", "22": "NC", "23": "IO15", "24": "RXD0", "25": "TXD0",
              "26": "IO3", "27": "IO2", "28": "GND", "29": "EPAD"}
-esp = {"1": "GND", "2": "+3V3", "3": "EN", "4": "I2S_DOUT", "5": "MIC_CLK", "6": "I2S_BCLK", "7": "MIC_DATA", "8": "TOUCH_PROX", "9": "VBAT_ADC", "10": "IO8", "11": "I2S_WS", "12": "AMP_SD", "13": "USB_DN", "14": "USB_DP", "15": "IO9", "16": "NFC_PWR", "17": "NFC_TX", "18": "LED_R", "19": "NFC_RST", "20": "NFC_RX", "21": "LED_G", "26": "NFC_IND", "27": "TOUCH_BTN", "28": "GND", "29": "GND"}
+esp = {"1": "GND", "2": "+3V3", "3": "EN", "4": "I2S_DOUT", "5": "MIC_CLK", "6": "I2S_BCLK", "7": "MIC_DATA", "8": "TOUCH_PROX", "9": "VBAT_ADC", "10": "IO8", "11": "I2S_WS", "12": "AMP_SD", "13": "USB_DN", "14": "USB_DP", "15": "IO9", "16": "NFC_PWR", "17": "NFC_TX", "18": "NFC_RX", "19": "NFC_RST", "20": "LED_R", "21": "LED_G", "26": "NFC_IND", "27": "TOUCH_BTN", "28": "GND", "29": "GND"}
 for k in esp_names:
     esp.setdefault(k, "")
 part("U1", "ESP32-C6-WROOM-1-N8", "lulune:ESP32-C6-WROOM-1", "C5366877", esp,

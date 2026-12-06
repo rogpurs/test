@@ -345,6 +345,18 @@ def place():
     electrode_shapes(board)
     gnd_zone(board, pcbnew.B_Cu, gnd)
     electrode_side_gnd(board, gnd)
+    kz = ELEC_KEEP[0]
+    for i in range(kz.OutlineCount()):
+        z = pcbnew.ZONE(board)
+        z.SetIsRuleArea(True); z.SetZoneName(f"NO_ROUTE_GND_FINGER_{i}")
+        z.SetLayer(pcbnew.F_Cu)
+        z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(False); z.SetDoNotAllowCopperPour(False)
+        z.SetDoNotAllowPads(False); z.SetDoNotAllowFootprints(False)
+        o = z.Outline(); o.NewOutline()
+        ol = kz.COutline(i)
+        for k in range(ol.PointCount()):
+            o.Append(ol.CPoint(k))
+        board.Add(z)
     # 表面＝静電センサーの電極（GND ベタは電極から 2mm 離す）。裏に GND の部品がある所は U 字に切り欠く
     def pad_design(ref, num):
         p = next(p for p in board.FindFootprintByReference(ref).Pads() if p.GetNumber() == num).GetPosition()
@@ -394,6 +406,7 @@ ELEC_GAP = 2.0                   # 電極面の GND ベタと電極のすき間�
 
 NOTCH_W = 2.0                    # 切り欠きに入る GND の幅（ビア 0.6 ＋ すき間）
 NOTCH_GAP = 1.0                  # 切り欠きの GND と電極のすき間
+ELEC_KEEP = []                   # 切り欠きの GND の指の上の配線禁止（電極面）
 ELEC = {}                        # 電極の形（KiCad 座標の SHAPE_POLY_SET）と GND ベタの穴
 
 
@@ -453,6 +466,16 @@ def electrode_shapes(board):
         a1 = D.BTN_R + ELEC_GAP + 0.6
         pts = [(cx + ux * a + vx * t, cy + uy * a + vy * t) for a, t in ((a0, s0), (a1, s0), (a1, s1), (a0, s1))]
         notch_b.BooleanAdd(sps(pts), pcbnew.SHAPE_POLY_SET.PM_FAST)
+    # 切り欠きに入る GND（指）を電極面の線で切らないよう、指と、その根元から 2mm 外まで線を禁止
+    keep = pcbnew.SHAPE_POLY_SET()
+    for dx, dy in gnd_pads:
+        if x0 - g <= dx <= x1 + g and y0 + 0.5 <= dy <= y1 + g:
+            keep.BooleanAdd(rect_along((dx, min(dy + NOTCH_W / 2, tip_max)), (dx, y0 - ELEC_GAP - 2.6), NOTCH_W + 0.4),
+                            pcbnew.SHAPE_POLY_SET.PM_FAST)
+    if in_b:
+        pts = [(cx + ux * a + vx * t, cy + uy * a + vy * t) for a, t in ((a0, s0 - 0.2), (a1 + 2.0, s0 - 0.2), (a1 + 2.0, s1 + 0.2), (a0, s1 + 0.2))]
+        keep.BooleanAdd(sps(pts), pcbnew.SHAPE_POLY_SET.PM_FAST)
+    ELEC_KEEP.clear(); ELEC_KEEP.append(keep)
     out = {}
     for name, base, notch in (("PROX_E", prox, notch_p), ("BTN_E", btn, notch_b)):
         e = pcbnew.SHAPE_POLY_SET(base)
