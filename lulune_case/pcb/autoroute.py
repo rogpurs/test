@@ -31,11 +31,11 @@ VIA_D, VIA_DRILL = 0.6, 0.3
 VIA_COST = 14.0               # ビア 1 個 ≒ 0.7mm 分
 FCU_COST = 1.25               # 表面（アンテナ側の GND 面）はなるべく使わない
 BEND = 0.4
-LAYERS = (pcbnew.B_Cu, pcbnew.F_Cu)   # 0 = 裏, 1 = 表
+LAYERS = (pcbnew.F_Cu, pcbnew.B_Cu)   # 0 = 部品面（v9 以降は基板ごと反転して F）, 1 = 電極面
 
 # 配線する範囲（KiCad 座標 mm）：基板の下の帯（アンテナより下）
 X0, X1 = 100.0, 100.0 + D.BOARD_W
-Y0, Y1 = 100.0 + D.BOARD_H - (D.ANT_Y0 - 0.8), 100.0 + D.BOARD_H
+Y0, Y1 = 100.0 + D.BOARD_H - (getattr(D, "ANT_Y0", D.BOARD_H + 0.8) - 0.8), 100.0 + D.BOARD_H
 NX = int(round((X1 - X0) / G)) + 1
 NY = int(round((Y1 - Y0) / G)) + 1
 SS = 4                        # ラスタ化のときの細分割（なめらかに）
@@ -241,7 +241,9 @@ class Router:
                 self.add_via_obs(net, p, d)
             else:
                 L = t.GetLayer()
-                li = 0 if L == pcbnew.B_Cu else 1
+                if L not in LAYERS:
+                    continue
+                li = LAYERS.index(L)
                 a = (tomm(t.GetStart().x), tomm(t.GetStart().y))
                 bb = (tomm(t.GetEnd().x), tomm(t.GetEnd().y))
                 w = tomm(t.GetWidth())
@@ -251,7 +253,7 @@ class Router:
         ii = X0 + np.arange(NX) * G
         jj = Y0 + np.arange(NY) * G
         Xg, Yg = np.meshgrid(ii, jj)
-        dist_edge = np.minimum.reduce([Xg - X0, X1 - Xg, Y1 - Yg])
+        dist_edge = np.minimum.reduce([Xg - X0, X1 - Xg, Yg - Y0, Y1 - Yg])
         for li in (0, 1):
             self.edge_d = dist_edge
         # 禁止エリア
@@ -263,11 +265,14 @@ class Router:
                 k = int(math.ceil((W_PWR / 2 + 0.05) / G))
                 yy, xx = np.ogrid[-k:k + 1, -k:k + 1]
                 m = binary_dilation(m, structure=(xx * xx + yy * yy) <= k * k)
-                self.hard[:] |= m
-                kv = int(math.ceil((VIA_D / 2 + 0.05) / G))
-                yy, xx = np.ogrid[-kv:kv + 1, -kv:kv + 1]
-                self.hardvia |= binary_dilation(poly_mask(sps_polys(z.Outline())),
-                                                structure=(xx * xx + yy * yy) <= kv * kv)
+                for li, L in enumerate(LAYERS):          # その面だけ（電極面だけの禁止もある）
+                    if z.IsOnLayer(L):
+                        self.hard[li] |= m
+                if z.GetDoNotAllowVias():
+                    kv = int(math.ceil((VIA_D / 2 + 0.05) / G))
+                    yy, xx = np.ogrid[-kv:kv + 1, -kv:kv + 1]
+                    self.hardvia |= binary_dilation(poly_mask(sps_polys(z.Outline())),
+                                                    structure=(xx * xx + yy * yy) <= kv * kv)
         # 表の銅（アンテナ側）は上の端（アンテナ禁止エリアの手前）までに
         self.hardvia |= dist_edge < EDGE + VIA_D / 2
         # ネットの幅
