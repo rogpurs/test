@@ -14,14 +14,17 @@ SYM = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"     # ♥ 用
 # (面, 文字, 書体, 大文字の高さ mm, 字間 em, x, y（文字の下端）, 揃え)
 # 裏の x/y は「裏から見た向き」（x' = 270 - 基板の x）。JLC のシルクは 文字の高さ 1mm・線 0.15mm 以上 → Medium で 1.0mm が最小
 TEXTS = [
-    ("F", "Hello from inside.", "500Medium", 1.4, 0.0, 118.0, 121.9, "left"),
-    ("F", "\u201cYour heart\u2019s still beating loud and clear.\u201d", "500Medium_Italic", 1.0, 0.01, 118.0, 124.0, "left"),
+    # 表：ESP32 の右のすき間（ESP32 の下に隠れない・パッドとビアの穴にかからない所）
+    ("F", "Hello from inside.", "500Medium", 1.4, 0.0, 128.6, 120.5, "left"),
+    ("F", "\u201cYour heart\u2019s still beating loud", "500Medium_Italic", 1.0, 0.01, 128.6, 122.6, "left"),
+    ("F", "and clear.\u201d", "500Medium_Italic", 1.0, 0.01, 128.6, 124.3, "left"),
+    ("F", "\u2014 Hi-STANDARD", "500Medium", 1.0, 0.02, 137.02, 124.3, "left"),          # 引用元（歌詞）
     ("B", "SENSOR AREA", "600SemiBold", 1.0, 0.22, 135.0, 109.4, "center"),        # 上の帯（近接センサーの電極）
     ("B", "SENSOR AREA", "600SemiBold", 1.0, 0.22, 114.0, 141.4, "center"),        # 丸いボタンの電極の下
-    ("B", "MAIN CONTROLLER BOARD", "600SemiBold", 1.0, 0.12, 140.0, 119.6, "left"),  # ロゴと同じ左端。y は裏のビアの穴が文字にかからない所
-    ("B", "Lulune Halo  \u2014  NFC Reader", "500Medium", 1.2, 0.0, 140.0, 122.0, "left"),
-    ("B", "VILUNA LLC.  OKAYAMA", "600SemiBold", 1.0, 0.12, 140.0, 125.6, "left"),
-    ("B", "Designed in Niigata, Japan \u2665", "500Medium", 1.0, 0.0, 140.0, 127.5, "left"),
+    ("B", "MAIN CONTROLLER BOARD", "600SemiBold", 1.0, 0.12, 129.0, 119.6, "left"),  # x・y は裏のビアの穴が文字にかからない所
+    ("B", "Lulune Halo  \u2014  NFC Reader", "500Medium", 1.2, 0.0, 129.0, 122.1, "left"),
+    ("B", "VILUNA LLC.  OKAYAMA", "600SemiBold", 1.0, 0.12, 129.0, 125.1, "left"),
+    ("B", "Designed in Niigata, Japan \u2665", "500Medium", 1.0, 0.0, 129.0, 127.2, "left"),
 ]
 mm = pcbnew.FromMM
 
