@@ -7,6 +7,7 @@ HERE=os.path.dirname(os.path.abspath(__file__)); OUT=os.path.join(HERE,"out"); R
 os.makedirs(REL,exist_ok=True)
 src=os.path.join(OUT,"lulune_board_placed.kicad_pcb")
 b=pcbnew.LoadBoard(src)
+import add_silk; print("user silk shapes", add_silk.add_user_silk(b))   # v12 で EasyEDA に入れた文字・ロゴ
 pcb=os.path.join(REL,"lulune_board.kicad_pcb"); b.Save(pcb)
 shutil.copy(os.path.join(OUT,"lulune_board.kicad_sch"),os.path.join(REL,"lulune_board.kicad_sch"))
 pro=os.path.join(REL,"lulune_board.kicad_pro")
