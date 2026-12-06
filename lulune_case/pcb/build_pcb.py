@@ -456,8 +456,6 @@ def gnd_fanout(board):
             if f.GetReference() == "U6" and p.GetNumber() == "5":   # マイクの輪（音の穴のそばに線を出さない）
                 continue
             c = p.GetPosition(); px, py = pcbnew.ToMM(c.x), pcbnew.ToMM(c.y)
-            if any(n == "GND" and math.hypot(vx - px, vy - py) < 1.6 for vx, vy, _, n in vias):
-                continue                                  # すぐそばに GND ビアがある
             half = max(pcbnew.ToMM(p.GetSize().x), pcbnew.ToMM(p.GetSize().y)) / 2
             done = False
             for dist in (half + 0.45, half + 0.65, half + 0.9, half + 1.2):
@@ -510,6 +508,18 @@ def gnd_fanout(board):
             if not done:
                 print("GND ビアを置けない:", f.GetReference(), p.GetNumber())
     print("GND ビア", added)
+    # マイクの輪（5 番）を 1 番（GND）へ短い線で（輪にはビアを出さない）
+    f = board.FindFootprintByReference("U6")
+    p1 = next(p for p in f.Pads() if p.GetNumber() == "1")
+    ring = min((p for p in f.Pads() if p.GetNumber() == "5"),
+               key=lambda p: (p.GetPosition() - p1.GetPosition()).EuclideanNorm())
+    t = pcbnew.PCB_TRACK(board)
+    hole = next(p for p in f.Pads() if p.GetNumber() == "").GetPosition()
+    rp = ring.GetPosition()
+    end = pcbnew.VECTOR2I(int(hole.x + (rp.x - hole.x) * 0.6 / 0.54), int(hole.y + (rp.y - hole.y) * 0.6 / 0.54))
+    t.SetStart(p1.GetPosition()); t.SetEnd(end); t.SetWidth(mm(0.2)); t.SetLayer(pcbnew.B_Cu)
+    t.SetNet(gnd); t.SetLocked(True)
+    board.Add(t)
 
 
 def flip_whole(board):

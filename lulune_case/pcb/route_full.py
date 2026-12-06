@@ -10,7 +10,7 @@ out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(A.OUT, f"routed_{seed}.
 src = os.path.join(A.OUT, "lulune_board_placed.kicad_pcb")
 b = pcbnew.LoadBoard(src)
 r = A.Router(b); r.load(); r.failed = []
-nets = [n for n in r.pads if n and n != "GND" and len(r.pads[n]) + len(r.track_list(n)) >= 2]
+nets = [n for n in r.pads if n and n != "GND" and len(r.pads[n]) + len(r.track_list(n)) + len(r.via_list(n)) >= 2]
 random.seed(seed)
 nets.sort(key=lambda n: A.net_len(r, n) * random.uniform(0.8, 1.25))
 status = {n: r.route_net(n) for n in nets}

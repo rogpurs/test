@@ -426,19 +426,29 @@ class Router:
                 if p.IsOnLayer(LAYERS[li]):
                     m[li] = self.pad_cells(p, li)
             pcells.append(m)
-        # すでにつながっている（固定の線）ものは最初の木に入れる
-        tree = np.zeros((2, NY, NX), bool)
+        # 固定の線・ビアも「つなぐ相手」として扱う（固定の線どうしがつながっているとは限らない）
         for (n, li, a, b, tw) in self.track_list(net):
-            sl = capsule_mask(a, b, 0.01)
+            sl = capsule_mask(a, b, tw / 2)
             if sl:
                 j0, j1, i0, i1, m = sl
-                tree[li, j0:j1, i0:i1] |= m
+                mm_ = np.zeros((2, NY, NX), bool)
+                mm_[li, j0:j1, i0:i1] |= m
+                pcells.append(mm_)
         for (n, p, d) in self.via_list(net):
             if Y0 <= p[1] <= Y1:
-                tree[:, gy(p[1]), gx(p[0])] = True
+                mm_ = np.zeros((2, NY, NX), bool)
+                mm_[:, gy(p[1]), gx(p[0])] = True
+                pcells.append(mm_)
+        # 重なっているものは先にまとめる
+        tree = np.zeros((2, NY, NX), bool)
         todo = list(range(len(pcells)))
-        if not tree.any():
-            tree |= pcells[todo.pop(0)]
+        tree |= pcells[todo.pop(0)]
+        grown = True
+        while grown:
+            grown = False
+            for k in list(todo):
+                if (tree & pcells[k]).any():
+                    tree |= pcells[k]; todo.remove(k); grown = True
         fails = 0
         while todo:
             # 木にいちばん近いパッド
