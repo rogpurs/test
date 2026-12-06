@@ -470,10 +470,10 @@ def electrode_shapes(board):
     keep = pcbnew.SHAPE_POLY_SET()
     for dx, dy in gnd_pads:
         if x0 - g <= dx <= x1 + g and y0 + 0.5 <= dy <= y1 + g:
-            keep.BooleanAdd(rect_along((dx, min(dy + NOTCH_W / 2, tip_max)), (dx, y0 - ELEC_GAP - 2.6), NOTCH_W + 0.4),
+            keep.BooleanAdd(rect_along((dx, min(dy + NOTCH_W / 2, tip_max)), (dx, y0 - ELEC_GAP - 1.0), NOTCH_W + 0.4),
                             pcbnew.SHAPE_POLY_SET.PM_FAST)
     if in_b:
-        pts = [(cx + ux * a + vx * t, cy + uy * a + vy * t) for a, t in ((a0, s0 - 0.2), (a1 + 2.0, s0 - 0.2), (a1 + 2.0, s1 + 0.2), (a0, s1 + 0.2))]
+        pts = [(cx + ux * a + vx * t, cy + uy * a + vy * t) for a, t in ((a0, s0 - 0.2), (a1 + 0.4, s0 - 0.2), (a1 + 0.4, s1 + 0.2), (a0, s1 + 0.2))]
         keep.BooleanAdd(sps(pts), pcbnew.SHAPE_POLY_SET.PM_FAST)
     ELEC_KEEP.clear(); ELEC_KEEP.append(keep)
     out = {}

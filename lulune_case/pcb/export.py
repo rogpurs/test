@@ -30,7 +30,7 @@ with open(os.path.join(REL,"lulune_board_CPL.csv"),"w",newline="",encoding="utf-
         pos=fp.GetPosition()
         x=pcbnew.ToMM(pos.x)-100; y=H-(pcbnew.ToMM(pos.y)-100)
         w.writerow([fp.GetReference(),f"{x:.3f}mm",f"{y:.3f}mm","Bottom" if fp.IsFlipped() else "Top",f"{fp.GetOrientationDegrees()%360:.1f}"])
-z=os.path.join(REL,"lulune_board_v11_2_for_easyeda.zip")
+z=os.path.join(REL,"lulune_board_v12_for_easyeda.zip")
 with zipfile.ZipFile(z,"w",zipfile.ZIP_DEFLATED) as zf:
     for n in ("lulune_board.kicad_pro","lulune_board.kicad_sch","lulune_board.kicad_pcb","lulune_board_BOM.csv","lulune_board_CPL.csv","lulune_board_placement.png","lulune_board_front.png","EASYEDA_手順.txt"):
         zf.write(os.path.join(REL,n),n)

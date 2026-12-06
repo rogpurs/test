@@ -1,4 +1,4 @@
-Lulune 基板（v11.2・70×45mm・2層・JLCPCB Economic PCBA・Top 面実装）EasyEDA Pro での仕上げ手順
+Lulune 基板（v12・70×45mm・2層・JLCPCB Economic PCBA・Top 面実装）EasyEDA Pro での仕上げ手順
 
 ■ v9 の変更（v8 から）
 - マイコン ESP32-S3 → ESP32-C6-WROOM-1-N8（C5366877。ESP32 系で Economic 実装できる数少ないモジュール。USB 内蔵なので変換 IC 不要）
@@ -6,6 +6,14 @@ Lulune 基板（v11.2・70×45mm・2層・JLCPCB Economic PCBA・Top 面実装�
 - マイク：LMD2718B261-OA1（C5373236、PDM、下に音の穴）。音の穴の位置は v8 と同じ → 発注済みケースそのまま
 - 温湿度センサー（SHT40）なし
 - 部品はすべて「Top」面。基板の形・穴・電極・LED・コネクタの位置は v8 と同じ（ケースと干渉なしを確認済み）
+
+■ v12：配線はすべて済み（EasyEDA の自動配線は使わない）
+  手順：新しいプロジェクトに取り込む → 銅箔を再生成（Shift+B）→ DRC → 発注
+- 信号線 0.15mm（JLC の下限 0.1mm）、電源・GND 0.25〜0.4mm、間隔 0.15mm 以上
+- ESP32-C6 のピン入れ替え：NFC RX = IO20、赤 LED = IO22（ほかは v10 と同じ）
+- GND：全部の GND ピンが電池側の GND ベタにつながっていることを確認済み
+- DRC で出ても問題ないもの：LED とマイクの穴のまわりの間隔（部品の推奨寸法どおり）、
+  USB-C のそばの「線の端が未接続」（VBUS・VBUS_B・USB_DN の短い線）
 
 ■ v11.2：v11.1 の DRC 指摘を直した
 - TOUCH_BTN・LED_R・+3V3（タッチ IC まわり）も配線済みに。電極のビアはタッチ IC のピンのそばへ
@@ -38,7 +46,7 @@ Lulune 基板（v11.2・70×45mm・2層・JLCPCB Economic PCBA・Top 面実装�
 - J4 まわりの GND・CC・重なったパッドのつなぎ、位置決めピンの穴のまわりの配線禁止は配線済み
 - ESP32-C6 のピン（ファーム用）：IO0 近づき検知 / IO1 電池電圧 / IO2 タッチボタン / IO3 NFC 読取り合図 /
   IO4 I2S DOUT / IO5 マイク CLK / IO6 I2S BCLK / IO7 マイク DATA / IO10 I2S WS / IO11 アンプ ON /
-  IO18 NFC 電源 / IO19 NFC TX / IO20 赤 LED / IO21 NFC RST / IO22 NFC RX / IO23 緑 LED / IO12・13 USB
+  IO18 NFC 電源 / IO19 NFC TX / IO20 NFC RX（v12〜） / IO21 NFC RST / IO22 赤 LED（v12〜） / IO23 緑 LED / IO12・13 USB
 
 ■ v9.1 の変更（v9 から、見積もり結果を反映）
 - J4：縦型 USB-C → 横型 16P「TYPE-C 16P QTWT」（C5187472）。表から見て左の辺（EasyEDA の画面では右の辺）に口

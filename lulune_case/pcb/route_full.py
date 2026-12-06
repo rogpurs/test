@@ -4,6 +4,7 @@ import os, sys, random, time
 import pcbnew
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import autoroute as A  # noqa: E402
+A.W_SIG = float(os.environ.get("W_SIG", A.W_SIG))   # 信号線の幅（0.15 にすると通り道が増える。JLC の下限 0.1）
 import numpy as np  # noqa: E402
 import gnd_targets  # noqa: E402
 
