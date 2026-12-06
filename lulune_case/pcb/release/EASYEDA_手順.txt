@@ -1,4 +1,4 @@
-Lulune 基板（v9.1・70×45mm・2層・JLCPCB Economic PCBA・Top 面実装）EasyEDA Pro での仕上げ手順
+Lulune 基板（v10・70×45mm・2層・JLCPCB Economic PCBA・Top 面実装）EasyEDA Pro での仕上げ手順
 
 ■ v9 の変更（v8 から）
 - マイコン ESP32-S3 → ESP32-C6-WROOM-1-N8（C5366877。ESP32 系で Economic 実装できる数少ないモジュール。USB 内蔵なので変換 IC 不要）
@@ -6,6 +6,15 @@ Lulune 基板（v9.1・70×45mm・2層・JLCPCB Economic PCBA・Top 面実装）
 - マイク：LMD2718B261-OA1（C5373236、PDM、下に音の穴）。音の穴の位置は v8 と同じ → 発注済みケースそのまま
 - 温湿度センサー（SHT40）なし
 - 部品はすべて「Top」面。基板の形・穴・電極・LED・コネクタの位置は v8 と同じ（ケースと干渉なしを確認済み）
+
+■ v10 の変更
+- 部品の位置と ESP32-C6 のピン割り当てを見直し（つなぐ線の長さ 18% 減、線の交差 110 → 34）
+  ケースで決まっている部品（コネクタ 4 つ・マイク・LED・ESP32・ネジ穴）は動かしていない。ケースとの干渉なし
+- ネジ穴 H1〜H4 を回路図にも入れた（EasyEDA の Netlist Error が消える）
+- J4 まわりの GND・CC・重なったパッドのつなぎ、位置決めピンの穴のまわりの配線禁止は配線済み
+- ESP32-C6 のピン（ファーム用）：IO0 近づき検知 / IO1 電池電圧 / IO2 タッチボタン / IO3 NFC 読取り合図 /
+  IO4 I2S DOUT / IO5 マイク CLK / IO6 I2S BCLK / IO7 マイク DATA / IO10 I2S WS / IO11 アンプ ON /
+  IO18 NFC 電源 / IO19 NFC TX / IO20 赤 LED / IO21 NFC RST / IO22 NFC RX / IO23 緑 LED / IO12・13 USB
 
 ■ v9.1 の変更（v9 から、見積もり結果を反映）
 - J4：縦型 USB-C → 横型 16P「TYPE-C 16P QTWT」（C5187472）。表から見て左の辺（EasyEDA の画面では右の辺）に口
