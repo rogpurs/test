@@ -241,7 +241,7 @@ class Router:
                 if pad.GetAttribute() == pcbnew.PAD_ATTRIB_SMD:
                     s = pcbnew.SHAPE_POLY_SET()
                     pad.TransformShapeToPolygon(s, pcbnew.F_Cu if pad.IsOnLayer(pcbnew.F_Cu) else pcbnew.B_Cu,
-                                                mm(VIA_D / 2 + 0.05), mm(0.005))
+                                                mm(VIA_D / 2 - 0.02), mm(0.005))
                     sl = crop(poly_mask(sps_polys(s)))
                     if sl:
                         j0, j1, i0, i1, m = sl
