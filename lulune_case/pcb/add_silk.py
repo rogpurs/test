@@ -2,23 +2,26 @@
 文字は TEXTS の内容を Inter フォントで形（ポリゴン）にして置き直す（EasyEDA でも見た目が変わらない）。"""
 import math, os, re
 import pcbnew
+from matplotlib.textpath import TextPath
+from matplotlib.font_manager import FontProperties
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = {pcbnew.B_SilkS: ("user_silk/Gerber_BottomSilkscreenLayer.GBO", lambda x, y: True)}
 LOGO_ONLY = True        # 下面のガーバーはロゴ（Image）だけ使う。文字は TEXTS から作り直す
 
-FONT = "/usr/share/fonts/opentype/inter/Inter-{}.otf"
+FONT = os.path.join(HERE, "fonts", "Jost_{}.ttf")   # Jost（Futura 系のすっきりした書体、OFL）。細すぎない太さだけ使う
 SYM = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"     # ♥ 用
-# (面, 文字, 太さ, 大文字の高さ mm, x, y（文字の下端）, 揃え)  ※裏の x/y は「裏から見た向き」（x' = 270 - 基板の x）
+# (面, 文字, 書体, 大文字の高さ mm, 字間 em, x, y（文字の下端）, 揃え)
+# 裏の x/y は「裏から見た向き」（x' = 270 - 基板の x）。JLC のシルクは 文字の高さ 1mm・線 0.15mm 以上 → Medium で 1.0mm が最小
 TEXTS = [
-    ("F", "Hello from inside.", "SemiBold", 1.9, 117.7, 122.0, "left"),
-    ("F", "\u201cYour heart\u2019s still beating loud and clear\u201d", "SemiBoldItalic", 1.0, 117.8, 124.6, "left"),
-    ("B", "SENSOR AREA", "Bold", 1.0, 135.0, 109.6, "center"),          # 上の帯（近接センサーの電極）
-    ("B", "SENSOR AREA", "Bold", 1.0, 114.0, 141.6, "center"),          # 丸いボタンの電極の下
-    ("B", "MAIN CONTROLLER BOARD", "Bold", 1.0, 139.6, 116.6, "left"),       # ロゴと同じ左端・同じくらいの幅
-    ("B", "Lulune Halo \u00b7 NFC Reader", "SemiBold", 1.3, 139.6, 119.4, "left"),
-    ("B", "Viluna LLC. \u00b7 Okayama", "Bold", 1.6, 139.6, 122.9, "left"),
-    ("B", "Designed in Niigata, Japan \u2665", "SemiBold", 1.0, 139.6, 125.4, "left"),
+    ("F", "Hello from inside.", "500Medium", 1.4, 0.0, 118.0, 121.9, "left"),
+    ("F", "\u201cYour heart\u2019s still beating loud and clear.\u201d", "500Medium_Italic", 1.0, 0.01, 118.0, 124.0, "left"),
+    ("B", "SENSOR AREA", "600SemiBold", 1.0, 0.22, 135.0, 109.4, "center"),        # 上の帯（近接センサーの電極）
+    ("B", "SENSOR AREA", "600SemiBold", 1.0, 0.22, 114.0, 141.4, "center"),        # 丸いボタンの電極の下
+    ("B", "MAIN CONTROLLER BOARD", "600SemiBold", 1.0, 0.12, 140.0, 118.4, "left"),  # ロゴと同じ左端
+    ("B", "Lulune Halo  \u2014  NFC Reader", "500Medium", 1.2, 0.0, 140.0, 120.8, "left"),
+    ("B", "VILUNA LLC.  OKAYAMA", "600SemiBold", 1.0, 0.12, 140.0, 124.4, "left"),
+    ("B", "Designed in Niigata, Japan \u2665", "500Medium", 1.0, 0.0, 140.0, 126.4, "left"),
 ]
 mm = pcbnew.FromMM
 
@@ -98,12 +101,15 @@ def read(path, keep):
     return acc
 
 
-def _text_sps(text, weight, cap, x, y, align, mirror):
-    """文字 → SHAPE_POLY_SET。cap = 大文字の高さ [mm]、(x, y) = 文字の下端（揃えの基準）"""
-    from matplotlib.textpath import TextPath
-    from matplotlib.font_manager import FontProperties
+def _area(c):
     import numpy as np
-    em = cap / 0.727                                  # Inter の大文字の高さ ≒ 0.727 em
+    return 0.5 * float(np.sum(c[:, 0] * np.roll(c[:, 1], -1) - np.roll(c[:, 0], -1) * c[:, 1]))
+
+
+def _text_sps(text, weight, cap, track, x, y, align, mirror):
+    """文字 → SHAPE_POLY_SET。cap = 大文字の高さ [mm]、(x, y) = 文字の下端（揃えの基準）"""
+    import numpy as np
+    em = cap / TextPath((0, 0), "H", size=1, prop=FontProperties(fname=FONT.format(weight))).get_extents().y1
     runs, cur = [], ""
     for ch in text:                                   # ♥ だけ別のフォント
         if ch == "\u2665":
@@ -112,22 +118,28 @@ def _text_sps(text, weight, cap, x, y, align, mirror):
         else: cur += ch
     if cur: runs.append((cur, FontProperties(fname=FONT.format(weight))))
     contours, pen = [], 0.0
+    if track:                                         # 字間を空ける：1 文字ずつ置く
+        runs = [(ch, fp) for s_, fp in runs for ch in s_]
     for s_, fp in runs:
+        if not s_.strip():                            # 空白だけ（TextPath は空の形を作れない）→ 送りだけ
+            w2 = lambda t: TextPath((0, 0), t, size=em, prop=fp).get_extents().x1
+            pen += w2("|" + s_ + "|") - w2("||") + track * em
+            continue
         tp = TextPath((0, 0), s_, size=em, prop=fp)
-        for c in tp.to_polygons(closed_only=True):
-            if len(c) > 2: contours.append(np.array(c) + [pen, 0])
+        cs = [np.array(c) + [pen, 0] for c in tp.to_polygons(closed_only=True) if len(c) > 2]
+        if cs:                                        # 外側の回る向きはフォントごとに違う → 文字ごとに決める
+            sg = np.sign(_area(max(cs, key=lambda c: abs(_area(c)))))
+            contours += [(c, sg) for c in cs]
         adv = TextPath((0, 0), s_ + "|", size=em, prop=fp).get_extents().x1 - TextPath((0, 0), "|", size=em, prop=fp).get_extents().x1
-        pen += adv
-    width = pen
+        pen += adv + track * em
+    width = pen - (track * em if track else 0)
     x0 = x - {"left": 0, "center": width / 2, "right": width}[align]
-    def inside(pt, poly):
-        from matplotlib.path import Path
-        return Path(poly).contains_point(pt)
+    # 穴（o の中など）は輪郭の回る向きで見分ける（TrueType：外側と穴で逆回り。重なった外側の輪郭もある）
     out = pcbnew.SHAPE_POLY_SET(); holes = pcbnew.SHAPE_POLY_SET()
-    for i, c in enumerate(contours):
-        depth = sum(1 for j, d in enumerate(contours) if j != i and inside(c[0], d))
+    for c, sg in contours:
         pts = [((270 - (x0 + px)) if mirror else (x0 + px), y - py) for px, py in c]
-        _add(holes if depth % 2 else out, pts)
+        is_hole = np.sign(_area(c)) != sg
+        _add(holes if is_hole else out, pts)
     out.Simplify(pcbnew.SHAPE_POLY_SET.PM_FAST)
     if holes.OutlineCount():
         holes.Simplify(pcbnew.SHAPE_POLY_SET.PM_FAST); out.BooleanSubtract(holes, pcbnew.SHAPE_POLY_SET.PM_FAST)
@@ -144,8 +156,8 @@ def add_user_silk(board):
     layers = []
     for layer, (path, keep) in SRC.items():
         layers.append((layer, read(path, keep)))
-    for side, text, weight, cap, x, y, align in TEXTS:
-        layers.append((pcbnew.F_SilkS if side == "F" else pcbnew.B_SilkS, _text_sps(text, weight, cap, x, y, align, side == "B")))
+    for side, text, weight, cap, track, x, y, align in TEXTS:
+        layers.append((pcbnew.F_SilkS if side == "F" else pcbnew.B_SilkS, _text_sps(text, weight, cap, track, x, y, align, side == "B")))
     for layer, acc in layers:
         acc.Fracture(pcbnew.SHAPE_POLY_SET.PM_FAST)
         for i in range(acc.OutlineCount()):
