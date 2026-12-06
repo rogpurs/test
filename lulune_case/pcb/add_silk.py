@@ -18,10 +18,10 @@ TEXTS = [
     ("F", "\u201cYour heart\u2019s still beating loud and clear.\u201d", "500Medium_Italic", 1.0, 0.01, 118.0, 124.0, "left"),
     ("B", "SENSOR AREA", "600SemiBold", 1.0, 0.22, 135.0, 109.4, "center"),        # 上の帯（近接センサーの電極）
     ("B", "SENSOR AREA", "600SemiBold", 1.0, 0.22, 114.0, 141.4, "center"),        # 丸いボタンの電極の下
-    ("B", "MAIN CONTROLLER BOARD", "600SemiBold", 1.0, 0.12, 140.0, 118.4, "left"),  # ロゴと同じ左端
-    ("B", "Lulune Halo  \u2014  NFC Reader", "500Medium", 1.2, 0.0, 140.0, 120.8, "left"),
-    ("B", "VILUNA LLC.  OKAYAMA", "600SemiBold", 1.0, 0.12, 140.0, 124.4, "left"),
-    ("B", "Designed in Niigata, Japan \u2665", "500Medium", 1.0, 0.0, 140.0, 126.4, "left"),
+    ("B", "MAIN CONTROLLER BOARD", "600SemiBold", 1.0, 0.12, 140.0, 119.6, "left"),  # ロゴと同じ左端。y は裏のビアの穴が文字にかからない所
+    ("B", "Lulune Halo  \u2014  NFC Reader", "500Medium", 1.2, 0.0, 140.0, 122.0, "left"),
+    ("B", "VILUNA LLC.  OKAYAMA", "600SemiBold", 1.0, 0.12, 140.0, 125.6, "left"),
+    ("B", "Designed in Niigata, Japan \u2665", "500Medium", 1.0, 0.0, 140.0, 127.5, "left"),
 ]
 mm = pcbnew.FromMM
 

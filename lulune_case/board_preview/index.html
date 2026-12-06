@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lulune 基板 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* VOICE: 静かな作業台。基板そのものが主役、まわりは控えめ
+   IDEA: 撮影ブースのような暗い台の上に置いた実物の基板を、手に取って回して見る
+   PICTURE: 画面いっぱいの 3D の基板（部品の箱・表裏のシルク・銅箔）
+   COLOUR and TYPE: 墨色の台 + 基板の緑 + シルクの白、アクセントは金めっきの色。Jost（シルクと同じ書体）+ Noto Sans JP
+   LAYOUT: 全面に 3D、左上に名前、下に視点ボタン、右に部品の一覧（狭い画面では下に畳む） */
+:root{color-scheme:light dark;--bg:light-dark(#e9ebe7,#111413);--panel:light-dark(rgba(255,255,255,.86),rgba(22,26,24,.86));--ink:light-dark(#18201b,#e8ece6);--mute:light-dark(#5b665e,#97a39a);--line:light-dark(rgba(0,0,0,.1),rgba(255,255,255,.1));--gold:#d8b25a;--green:#2a7a3c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans JP",system-ui,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0 308px 0 0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.title{position:fixed;left:20px;top:16px;pointer-events:none}
+.title h1{margin:0;font:600 26px/1.1 Jost,"Noto Sans JP",sans-serif;letter-spacing:.02em}
+.title p{margin:4px 0 0;color:var(--mute);font-size:13px}
+.bar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:6px;border-radius:14px;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);max-width:calc(100vw - 24px)}
+.bar button{font:500 14px "Noto Sans JP",sans-serif;color:var(--ink);background:transparent;border:0;border-radius:10px;padding:0 14px;min-height:40px;cursor:pointer}
+.bar button:hover{background:var(--line)}
+.bar button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.bar .sep{width:1px;background:var(--line);margin:6px 2px}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+aside{position:fixed;right:14px;top:14px;bottom:84px;width:280px;display:flex;flex-direction:column;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+aside header{padding:12px 14px 8px;font-weight:700;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+aside header small{color:var(--mute);font-weight:400}
+#list{overflow:auto;padding:0 6px 8px;margin:0;list-style:none}
+#list li button{width:100%;text-align:start;display:grid;grid-template-columns:3.2em 1fr;gap:6px;align-items:baseline;background:none;border:0;color:var(--ink);font:inherit;font-size:13px;padding:7px 8px;border-radius:8px;cursor:pointer;min-height:34px}
+#list li button:hover,#list li button.on{background:var(--line)}
+#list b{font:600 12px Jost,sans-serif;color:var(--mute)}
+#info{border-top:1px solid var(--line);padding:12px 14px;font-size:13px;min-height:92px}
+#info h2{margin:0 0 2px;font-size:15px}
+#info .v{color:var(--mute)}
+#tip{position:fixed;pointer-events:none;padding:6px 10px;border-radius:8px;background:var(--panel);border:1px solid var(--line);font-size:13px;white-space:nowrap;display:none;backdrop-filter:blur(8px)}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px}
+@media(max-width:700px){
+  #stage{inset:0 0 34vh 0}
+  aside{left:10px;right:10px;top:auto;bottom:78px;width:auto;height:34vh}
+  .title h1{font-size:21px}
+}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="load">読み込み中…</div>
+<div class="title"><h1>Lulune Halo · 基板 v13</h1><p>ドラッグで回す・ピンチ／ホイールで拡大・右ドラッグで移動</p></div>
+<aside>
+  <header>部品 <small id="count"></small></header>
+  <ul id="list"></ul>
+  <div id="info"><span class="v">部品をクリックすると説明が出ます</span></div>
+</aside>
+<div class="bar" role="toolbar">
+  <button data-view="iso" aria-pressed="true">斜め</button>
+  <button data-view="top">表</button>
+  <button data-view="bottom">裏</button>
+  <span class="sep"></span>
+  <button id="tParts" aria-pressed="true">部品</button>
+  <button id="tSmall" aria-pressed="true">小さい部品</button>
+</div>
+<div id="tip"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const stage = $("#stage");
+const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(32, 1, 1, 2000);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = .09; controls.minDistance = 25; controls.maxDistance = 400;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x404840, .75));
+const key = new THREE.DirectionalLight(0xffffff, .85); key.position.set(-40, 90, 60); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, {left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 300});
+scene.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, .35); fill.position.set(50, -60, -40); scene.add(fill);
+
+const W = 70, H = 45, TH = 1.6;
+const P = (x, y) => [x - W / 2, -(y - H / 2)];          // 基板の座標（mm、表から見て右・下）→ 形の座標
+const board = new THREE.Group(); board.rotation.x = -Math.PI / 2; scene.add(board);   // 形の XY → 世界の XZ、厚みは上へ
+const parts = new THREE.Group(); scene.add(parts);
+const W2 = (x, y) => new THREE.Vector3(x - W / 2, TH, y - H / 2);   // 基板の座標 → 世界（表の面の上）
+
+const tex = new THREE.TextureLoader();
+const loadTex = u => new Promise(r => tex.load(u, t => { t.encoding = THREE.sRGBEncoding; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); r(t); }));
+
+function mat(color, o = {}) { return new THREE.MeshStandardMaterial(Object.assign({color, roughness: .55, metalness: 0}, o)); }
+const M = {
+  black: mat(0x1b1c1e, {roughness: .45}), silver: mat(0xc9ccd0, {metalness: .85, roughness: .32}), tan: mat(0xb79b6c, {roughness: .6}),
+  beige: mat(0xece3cb, {roughness: .7}), white: mat(0xf2f0ea, {roughness: .7}), coil: mat(0x2e3030, {roughness: .5}),
+  pcb: mat(0x23282f, {roughness: .5}), tin: mat(0xb9bcbf, {metalness: .9, roughness: .35})
+};
+
+function box(x0, y0, x1, y1, z0, h, m) {
+  const g = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, h, y1 - y0), m);
+  g.position.copy(W2((x0 + x1) / 2, (y0 + y1) / 2)).add(new THREE.Vector3(0, z0 + h / 2, 0));
+  g.castShadow = true; g.receiveShadow = true; return g;
+}
+function labelTex(text) {
+  const c = document.createElement("canvas"); c.width = 1024; c.height = 256; const g = c.getContext("2d");
+  g.fillStyle = "#c9ccd0"; g.fillRect(0, 0, 1024, 256);
+  g.fillStyle = "#4a4e54"; g.font = "600 74px Jost, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText(text, 512, 128);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
+}
+
+const meshes = [];   // 当たり判定 { mesh, part }
+function addPart(p) {
+  const grp = new THREE.Group(); grp.userData = p;
+  const {x0, y0, x1, y1, h, kind} = p;
+  const long = (x1 - x0) >= (y1 - y0);
+  const ends = (m, body, endM, frac) => {
+    if (long) { const e = (x1 - x0) * frac;
+      grp.add(box(x0, y0, x0 + e, y1, 0, h, endM), box(x1 - e, y0, x1, y1, 0, h, endM), box(x0 + e, y0, x1 - e, y1, 0, h * body, m)); }
+    else { const e = (y1 - y0) * frac;
+      grp.add(box(x0, y0, x1, y0 + e, 0, h, endM), box(x0, y1 - e, x1, y1, 0, h, endM), box(x0, y0 + e, x1, y1 - e, 0, h * body, m)); }
+  };
+  if (kind === "res") ends(M.black, 1, M.tin, .2);
+  else if (kind === "cap") ends(M.tan, 1, M.tin, .22);
+  else if (kind === "diode") ends(M.black, 1, M.tin, .18);
+  else if (kind === "module") {
+    grp.add(box(x0, y0, x1, y1, 0, .8, M.pcb));
+    const s = box(x0 + 6.6, y0 + .6, x1 - .4, y1 - .6, .8, 2.3, [M.silver, M.silver,
+      new THREE.MeshStandardMaterial({map: labelTex("ESP32-C6-WROOM-1"), metalness: .7, roughness: .35}), M.silver, M.silver, M.silver]);
+    s.rotation.y = 0; grp.add(s);
+    // アンテナ（基板の端の金色のジグザグ）
+    for (let i = 0; i < 5; i++) grp.add(box(x0 + 1 + i * 1.1, y0 + 2, x0 + 1.5 + i * 1.1, y1 - 2, .8, .03, mat(0xc9a44e, {metalness: .7, roughness: .4})));
+  }
+  else if (kind === "ic") grp.add(box(x0 + .15, y0 + .15, x1 - .15, y1 - .15, .1, h - .1, M.black));
+  else if (kind === "mic") grp.add(box(x0 + .2, y0 + .2, x1 - .2, y1 - .2, 0, h, M.silver));
+  else if (kind === "jst") grp.add(box(x0 + .4, y0 + .8, x1 - .4, y1 - 1.2, 0, h, M.beige));
+  else if (kind === "pico") grp.add(box(x0 + .3, y0 + .5, x1 - .3, y1 - .6, 0, h, M.white));
+  else if (kind === "usb") grp.add(box(x0 + .2, y0 + .2, x1 + .3, y1 - .2, 0, h, M.silver));
+  else if (kind === "coil") grp.add(box(x0 + .15, y0 + .15, x1 - .15, y1 - .15, 0, h, M.coil));
+  else if (kind === "led") grp.add(box(x0 + .2, y0, x1 - .2, y1, 0, h, mat(p.val === "RED" ? 0xff4a3d : 0x8dff5a, {emissive: p.val === "RED" ? 0x661008 : 0x245c10, roughness: .2, transparent: true, opacity: .85})));
+  else return;
+  grp.traverse(o => { if (o.isMesh) meshes.push({mesh: o, part: grp}); });
+  grp.userData.small = ["res", "cap", "diode"].includes(kind);
+  parts.add(grp);
+}
+
+function frame(view) {
+  const t = {iso: [-60, 80, 100], top: [0, 120, .01], bottom: [0, -120, .01]}[view];
+  const from = camera.position.clone(), to = new THREE.Vector3(...t), tgt0 = controls.target.clone();
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const t0 = performance.now(), dur = reduce ? 0 : 650;
+  (function step(now) {
+    const k = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - Math.pow(1 - k, 3);
+    camera.position.lerpVectors(from, to, e); controls.target.lerpVectors(tgt0, new THREE.Vector3(0, 0, 0), e);
+    camera.up.set(0, 1, 0); if (view !== "iso") camera.up.set(0, 0, -1);
+    if (k < 1) requestAnimationFrame(step);
+  })(t0);
+  document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === view));
+}
+
+let picked = null;
+function select(grp) {
+  if (picked) picked.traverse(o => { if (o.isMesh && o.material.emissive && !o.userData.led) o.material = o.userData.m0 || o.material; });
+  picked = grp;
+  document.querySelectorAll("#list button").forEach(b => b.classList.toggle("on", grp && b.dataset.ref === grp.userData.ref));
+  if (!grp) { $("#info").innerHTML = '<span class="v">部品をクリックすると説明が出ます</span>'; return; }
+  grp.traverse(o => { if (o.isMesh && !Array.isArray(o.material)) { o.userData.m0 = o.material; o.material = o.material.clone(); o.material.emissive = new THREE.Color(0xd8b25a); o.material.emissiveIntensity = .55; } });
+  const p = grp.userData;
+  $("#info").innerHTML = `<h2>${esc(p.ref)}　${esc(p.label)}</h2><div class="v">${esc(p.val)}</div>${p.note ? `<div>${esc(p.note)}</div>` : ""}`;
+}
+
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+function hit(ev) {
+  const r = renderer.domElement.getBoundingClientRect();
+  mouse.set((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const vis = meshes.filter(m => m.mesh.visible && m.part.visible && parts.visible);
+  const h = ray.intersectObjects(vis.map(m => m.mesh))[0];
+  return h ? vis.find(m => m.mesh === h.object).part : null;
+}
+let down = null;
+renderer.domElement.addEventListener("pointerdown", e => down = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener("pointerup", e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5) select(hit(e)); down = null; });
+renderer.domElement.addEventListener("pointermove", e => {
+  if (e.pointerType !== "mouse") return;
+  const g = hit(e), tip = $("#tip");
+  if (g) { tip.style.display = "block"; tip.textContent = g.userData.ref + "  " + g.userData.label; tip.style.left = e.clientX + 14 + "px"; tip.style.top = e.clientY + 12 + "px"; renderer.domElement.style.cursor = "pointer"; }
+  else { tip.style.display = "none"; renderer.domElement.style.cursor = ""; }
+});
+
+document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => frame(b.dataset.view)));
+$("#tParts").addEventListener("click", e => { parts.visible = !parts.visible; e.currentTarget.setAttribute("aria-pressed", parts.visible); });
+$("#tSmall").addEventListener("click", e => { const on = e.currentTarget.getAttribute("aria-pressed") !== "true";
+  parts.children.forEach(g => { if (g.userData.small) g.visible = on; }); e.currentTarget.setAttribute("aria-pressed", on); });
+
+function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
+  camera.fov = w < 700 ? 44 : 32; camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(stage);
+
+(async () => {
+  const [data, top, bot] = await Promise.all([fetch("board.json").then(r => r.json()), loadTex("top.png"), loadTex("bottom.png")]);
+  const shape = new THREE.Shape(data.outline[0].map(([x, y]) => new THREE.Vector2(...P(x, y))));
+  for (const [x, y, r] of data.holes) { const h = new THREE.Path(); h.absarc(...P(x, y), r, 0, Math.PI * 2, true); shape.holes.push(h); }
+  const body = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, {depth: TH, bevelEnabled: false, curveSegments: 24}), mat(0x174f2b, {roughness: .8}));
+  body.castShadow = body.receiveShadow = true; board.add(body);
+  const face = (t, z) => {
+    const g = new THREE.ShapeGeometry(shape, 24), pos = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) + W / 2) / W, (pos.getY(i) + H / 2) / H);
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({map: t, roughness: .5, metalness: .05, side: THREE.DoubleSide, transparent: true}));
+    m.position.z = z; m.receiveShadow = true; board.add(m);
+  };
+  face(top, TH + .01); face(bot, -.01);
+  data.parts.forEach(addPart);
+  const main = data.parts.filter(p => !["res", "cap", "tp"].includes(p.kind)).sort((a, b) => a.ref.localeCompare(b.ref, "en", {numeric: true}));
+  $("#count").textContent = data.parts.length + " 個（主なもの " + main.length + "）";
+  $("#list").innerHTML = main.map(p => `<li><button data-ref="${esc(p.ref)}"><b>${esc(p.ref)}</b><span>${esc(p.label)}</span></button></li>`).join("");
+  $("#list").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+    select(parts.children.find(g => g.userData.ref === b.dataset.ref) || null); });
+  $("#load").remove();
+  camera.position.set(-60, 80, 100); controls.update(); resize();
+  (function loop() { controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); })();
+})().catch(err => { $("#load").textContent = "読み込めませんでした：" + err.message; });
+}
+</script>
+</body>
+</html>
