@@ -1,4 +1,4 @@
-Lulune 基板（v10・70×45mm・2層・JLCPCB Economic PCBA・Top 面実装）EasyEDA Pro での仕上げ手順
+Lulune 基板（v10.1・70×45mm・2層・JLCPCB Economic PCBA・Top 面実装）EasyEDA Pro での仕上げ手順
 
 ■ v9 の変更（v8 から）
 - マイコン ESP32-S3 → ESP32-C6-WROOM-1-N8（C5366877。ESP32 系で Economic 実装できる数少ないモジュール。USB 内蔵なので変換 IC 不要）
@@ -6,6 +6,9 @@ Lulune 基板（v10・70×45mm・2層・JLCPCB Economic PCBA・Top 面実装）E
 - マイク：LMD2718B261-OA1（C5373236、PDM、下に音の穴）。音の穴の位置は v8 と同じ → 発注済みケースそのまま
 - 温湿度センサー（SHT40）なし
 - 部品はすべて「Top」面。基板の形・穴・電極・LED・コネクタの位置は v8 と同じ（ケースと干渉なしを確認済み）
+
+■ v10.1：EasyEDA の自動配線がつなぎ損ねた PROX_E・IO9・NFC_PWR・VBUS を配線済みにした
+  取り込みは毎回「新しいプロジェクト」に（同じプロジェクトに 2 回入れると Netlist Error になる）
 
 ■ v10 の変更
 - 部品の位置と ESP32-C6 のピン割り当てを見直し（つなぐ線の長さ 18% 減、線の交差 110 → 34）
