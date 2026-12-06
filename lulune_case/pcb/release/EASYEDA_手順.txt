@@ -28,7 +28,7 @@ Lulune 基板（v9.1・70×45mm・2層・JLCPCB Economic PCBA・Top 面実装）
 4. USB-C の D+/D-（コネクタのすぐ後ろ）は配線済み・固定。自動配線（Auto Router）は「既存の配線を残す」で
    → 線はなるべく Top（部品面）に。Bottom は電極を避けて最小限
 5. 銅箔を再生成（GND ベタ・電極）→ DRC。次の指摘は問題なし（部品の推奨寸法どおり）
-   - D1/D2（LED の穴）と U6（マイクの音の穴）の穴とパッドの間隔
+   - D1/D2（LED の穴）とパッドの間隔
    - J4 のシルクが基板の端で切れる（印刷されないだけ）
 6. JLCPCB に発注：PCB 1.6mm・2層、PCB Assembly は「Economic」「Top side」、数量 2
    - BOM/CPL は EasyEDA から出したものを使う
