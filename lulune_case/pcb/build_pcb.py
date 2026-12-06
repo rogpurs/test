@@ -555,6 +555,10 @@ def _seg_d(p, a, b):
     return math.hypot(px - ax - t * dx, py - ay - t * dy)
 
 
+# ビアの向きを限る GND パッド（R17 の GND ビアが Q1 との間の USB D+/D- の通り道をふさがないよう上へ）
+FANOUT_DIRS = {("R17", "2"): range(20, 29)}
+
+
 def gnd_fanout(board):
     """部品面の GND のパッドごとに、すぐ横へ GND ビア（＋短い線）。ベタの分断に強くする"""
     gnd = board.FindNet("GND")
@@ -583,7 +587,7 @@ def gnd_fanout(board):
             half = max(pcbnew.ToMM(p.GetSize().x), pcbnew.ToMM(p.GetSize().y)) / 2
             done = False
             for dist in (half + 0.45, half + 0.65, half + 0.9, half + 1.2, half + 1.6, half + 2.2, half + 3.0, half + 4.0):
-                for k in range(32):
+                for k in FANOUT_DIRS.get((f.GetReference(), p.GetNumber()), range(32)):
                     a = k * math.pi / 16
                     x, y = px + dist * math.cos(a), py + dist * math.sin(a)
                     if not (OX + 0.8 < x < OX + D.BOARD_W - 0.8 and OY + 0.8 < y < OY + D.BOARD_H - 0.8): continue
