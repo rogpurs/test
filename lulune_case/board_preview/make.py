@@ -8,6 +8,9 @@ from matplotlib.patches import Polygon, Circle
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PCB = os.path.join(HERE, "..", "pcb")
+# 基板の色：緑（基板プレビュー）／青（ケースのプレビュー用、EasyEDA で選んだ青いレジスト）
+MASK_BASE, MASK_CU = "#15542e", "#2a7a3c"
+BLUE_BASE, BLUE_CU = "#0b2a63", "#1a4aa8"
 sys.path.insert(0, PCB)
 import design as D  # noqa: E402
 
@@ -73,14 +76,14 @@ def silk(ax, layer):
 def side(Cu, Mask, Silk, path):
     fig = plt.figure(figsize=(W * PX / 300, H * PX / 300), dpi=300)
     ax = fig.add_axes([0, 0, 1, 1]); ax.axis("off")
-    for e in edge: ax.add_patch(Polygon(e, fc="#15542e", ec="none"))          # 銅のない所（ソルダーマスク越しの基材）
-    for p in polys(b.Zones(), Cu, True): ax.add_patch(Polygon(p, fc="#2a7a3c", ec="none"))  # 銅（マスク越し）
+    for e in edge: ax.add_patch(Polygon(e, fc=MASK_BASE, ec="none"))          # 銅のない所（ソルダーマスク越しの基材）
+    for p in polys(b.Zones(), Cu, True): ax.add_patch(Polygon(p, fc=MASK_CU, ec="none"))  # 銅（マスク越し）
     for t in tracks:
         if t.GetClass() == "PCB_TRACK" and t.GetLayer() == Cu:
-            ax.plot([T(t.GetStart().x), T(t.GetEnd().x)], [T(t.GetStart().y), T(t.GetEnd().y)], color="#2a7a3c",
+            ax.plot([T(t.GetStart().x), T(t.GetEnd().x)], [T(t.GetStart().y), T(t.GetEnd().y)], color=MASK_CU,
                     lw=T(t.GetWidth()) * PX * 72 / 300, solid_capstyle="round", zorder=1.2)
         elif t.GetClass() == "PCB_VIA":
-            ax.add_patch(Circle((T(t.GetPosition().x), T(t.GetPosition().y)), T(t.GetWidth()) / 2, fc="#2a7a3c", ec="none", zorder=1.2))
+            ax.add_patch(Circle((T(t.GetPosition().x), T(t.GetPosition().y)), T(t.GetWidth()) / 2, fc=MASK_CU, ec="none", zorder=1.2))
     for p in polys([p for p in pads if p.IsOnLayer(Mask)], Cu): ax.add_patch(Polygon(p, fc="#d8b25a", ec="none", zorder=1.5))  # むき出しのパッド（金めっき風）
     silk(ax, Silk)
     for x, y, r in holes + vias: ax.add_patch(Circle((x, y), r, fc="#0c0c0c", ec="none", zorder=5))
@@ -90,6 +93,11 @@ def side(Cu, Mask, Silk, path):
 
 side(pcbnew.F_Cu, pcbnew.F_Mask, pcbnew.F_SilkS, os.path.join(HERE, "top.png"))
 side(pcbnew.B_Cu, pcbnew.B_Mask, pcbnew.B_SilkS, os.path.join(HERE, "bottom.png"))
+MASK_BASE, MASK_CU = BLUE_BASE, BLUE_CU
+CASE = os.path.join(HERE, "..", "preview_r30", "board")
+os.makedirs(CASE, exist_ok=True)
+side(pcbnew.F_Cu, pcbnew.F_Mask, pcbnew.F_SilkS, os.path.join(CASE, "top.png"))
+side(pcbnew.B_Cu, pcbnew.B_Mask, pcbnew.B_SilkS, os.path.join(CASE, "bottom.png"))
 
 # 部品
 NOTE = {p["ref"]: p["note"] for p in D.P}
@@ -128,4 +136,5 @@ for f in b.GetFootprints():
 outline = [[(round(x - X0, 3), round(y - Y0, 3)) for x, y in e] for e in edge]
 json.dump(dict(w=W, h=H, thick=1.6, outline=outline, holes=[(round(x - X0, 3), round(y - Y0, 3), r) for x, y, r in holes if r > 0.5], parts=parts),
           open(os.path.join(HERE, "board.json"), "w"), ensure_ascii=False)
+import shutil; shutil.copy(os.path.join(HERE, "board.json"), os.path.join(CASE, "board.json"))
 print("parts", len(parts))
