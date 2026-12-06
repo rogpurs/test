@@ -10,7 +10,7 @@ import gnd_targets  # noqa: E402
 
 seed = int(sys.argv[1]) if len(sys.argv) > 1 else 1
 out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(A.OUT, f"routed_{seed}.kicad_pcb")
-src = os.path.join(A.OUT, "lulune_board_placed.kicad_pcb")
+src = os.environ.get("SRC", os.path.join(A.OUT, "lulune_board_placed.kicad_pcb"))
 b = pcbnew.LoadBoard(src)
 r = A.Router(b); r.load(); r.failed = []
 
